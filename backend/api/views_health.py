@@ -1,7 +1,18 @@
 from django.http import JsonResponse
+from .data_loader import get_countries
+from .validators import require_get
 
 
 def health(request):
-    if request.method != 'GET':
-        return JsonResponse({'error': 'Method not allowed'}, status=405, headers={'Allow': 'GET'})
-    return JsonResponse({'error': 'Not implemented yet'}, status=501)
+    method_error = require_get(request)
+    if method_error is not None:
+        return method_error
+
+    return JsonResponse(
+        {
+            "status": "ok",
+            "service": "atlas-api",
+            "territories": len(get_countries()),
+        },
+        status=200,
+    )
