@@ -1,67 +1,62 @@
-# ATLAS — Wave 1 (Backend JSON API)
+# ATLAS — Wave 2 (весь Frontend)
 
 **RU** · **EN** · **HY**
 
 ## Русский
 
-**Подробно:** [task-wave1.md](task-wave1.md)  
-**Git:** [CONTRIBUTING.md](CONTRIBUTING.md)  
-**Безопасность:** [SECURITY.md](SECURITY.md)  
-**Доска Lead:** [docs/zones/lead/README.md](docs/zones/lead/README.md)
+**Подробно:** [task-wave2.md](task-wave2.md)  
+**Deploy (следующий этап):** [task-wave3.md](task-wave3.md)  
+**Разбор ошибок Wave 1:** [docs/fix.md](docs/fix.md)  
+**Git:** [CONTRIBUTING.md](CONTRIBUTING.md) · **Безопасность:** [SECURITY.md](SECURITY.md) · **Доска Lead:** [docs/zones/lead/README.md](docs/zones/lead/README.md)
 
-Текущая работа — **Wave 1 (День 1)**: модульный JSON-API на Django 5 поверх `backend/data/countries.json` (241 территория, без БД), упаковка Docker/Nginx и полный набор офлайн-тестов. Один кусок на ученика. В `main` не пушить. PR только в `dev`.
+**Wave 1 (Backend) закрыта в `dev`.** Backend API, Docker/Nginx (Day 1), 23 офлайн-теста — готовы. **Новый код — только `frontend/`.**
 
-| # | Имя | Ветка | Зона | Агент |
-|---|-----|--------|------|--------|
-| 1 | Lead | `feat/lead` | Доска merge Wave 1, ревью ворот, смоук (код фич не пишет) | [01-lead.md](docs/agents/01-lead.md) |
-| 2 | Suro | `feat/suro-platform` | Каркас Django: `settings.py`, `config/urls.py`, `api/urls.py`, `.env.example`, заглушки вью | [02-suro.md](docs/agents/02-suro.md) |
-| 3 | Artush | `feat/artush-data` | Кеш-загрузчик `data_loader.py` и валидация `validators.py` | [03-artush.md](docs/agents/03-artush.md) |
-| 4 | Hayk | `feat/hayk-gateway` | `GET /api/health/` и `GET /api/countries/<identifier>/` | [04-hayk.md](docs/agents/04-hayk.md) |
-| 5 | Mariam | `feat/mariam-search` | `search.py` и `GET /api/countries/` (`?q=`, `?region=`, `?slim=1`) | [05-mariam.md](docs/agents/05-mariam.md) |
-| 6 | Daniel | `feat/daniel-regions` | `regions.py` и `GET /api/regions/` (сводка по 35 регионам) | [06-daniel.md](docs/agents/06-daniel.md) |
-| 7 | Karen | `feat/karen-canvas` | Полный набор офлайн-тестов `backend/api/tests.py` | [07-karen.md](docs/agents/07-karen.md) |
-| 8 | Svet | `feat/svet-controls` | `backend/Dockerfile`, `nginx/nginx.conf` (security headers), `docker-compose.yml` | [08-svet.md](docs/agents/08-svet.md) |
+Текущая работа — **Wave 2**: полный клиент ATLAS (карта + Gateway + HUD + хоткеи + mobile). **Wave 3** — только deploy (`8080`) и мелкие правки.
 
-Очередь merge: **Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen**.
+### Очередь merge Wave 2
+
+**Фаза A:** `Lead → Suro → Artush → Daniel → Karen → Svet → Hayk → Mariam`  
+**Фаза B:** `Artush → Mariam → Daniel → Karen → Svet → Hayk`
+
+| # | Имя | Ветка | Зона (Wave 2) | Агент |
+|---|-----|--------|---------------|--------|
+| 1 | Lead | `feat/lead` | Доска, ворота, без кода фич | [01-lead.md](docs/agents/01-lead.md) |
+| 2 | Suro | `feat/suro-platform` | Next.js каркас, токены, `api.js`, frontend Dockerfile | [02-suro.md](docs/agents/02-suro.md) |
+| 3 | Artush | `feat/artush-data` | `geoUtils.js` → затем search/tooltip libs | [03-artush.md](docs/agents/03-artush.md) |
+| 6 | Daniel | `feat/daniel-regions` | `atlasRenderer.js` → `CountryTooltip` | [06-daniel.md](docs/agents/06-daniel.md) |
+| 7 | Karen | `feat/karen-canvas` | `atlasMap.js` → `SelectedPanel` | [07-karen.md](docs/agents/07-karen.md) |
+| 8 | Svet | `feat/svet-controls` | `atlasInteractions.js` → Control Dock + hotkeys | [08-svet.md](docs/agents/08-svet.md) |
+| 4 | Hayk | `feat/hayk-gateway` | `GatewayOverlay` → финальный `AtlasApp` + responsive | [04-hayk.md](docs/agents/04-hayk.md) |
+| 5 | Mariam | `feat/mariam-search` | базовый `AtlasApp` → `TopHud` | [05-mariam.md](docs/agents/05-mariam.md) |
 
 ---
 
 ## English
 
-**Detail:** [task-wave1.md](task-wave1.md). **Git:** [CONTRIBUTING.md](CONTRIBUTING.md). **Security:** [SECURITY.md](SECURITY.md). **Lead board:** [docs/zones/lead/README.md](docs/zones/lead/README.md).
+**Detail:** [task-wave2.md](task-wave2.md). **Deploy:** [task-wave3.md](task-wave3.md). **Wave 1 fix list:** [docs/fix.md](docs/fix.md).
 
-Current work — **Wave 1 (Day 1)**: modular Django 5 JSON API on top of `backend/data/countries.json` (241 territories, no DB models), Docker/Nginx packaging, and a full offline Django test suite. One zone per student. Do not push `main`. PRs into `dev` only.
+**Wave 1 is closed on `dev`.** Work only under `frontend/` unless Lead approves a backend bugfix.
 
-| # | Name | Branch | Zone | Agent |
-|---|------|--------|------|--------|
-| 1 | Lead | `feat/lead` | Wave 1 merge board, gate review, smoke checks (no feature code) | [01-lead.md](docs/agents/01-lead.md) |
-| 2 | Suro | `feat/suro-platform` | Django core: `settings.py`, `config/urls.py`, `api/urls.py`, `.env.example`, view stubs | [02-suro.md](docs/agents/02-suro.md) |
-| 3 | Artush | `feat/artush-data` | Cached `data_loader.py` and query `validators.py` | [03-artush.md](docs/agents/03-artush.md) |
-| 4 | Hayk | `feat/hayk-gateway` | `GET /api/health/` and `GET /api/countries/<identifier>/` | [04-hayk.md](docs/agents/04-hayk.md) |
-| 5 | Mariam | `feat/mariam-search` | `search.py` and `GET /api/countries/` (`?q=`, `?region=`, `?slim=1`) | [05-mariam.md](docs/agents/05-mariam.md) |
-| 6 | Daniel | `feat/daniel-regions` | `regions.py` and `GET /api/regions/` (35-region summary) | [06-daniel.md](docs/agents/06-daniel.md) |
-| 7 | Karen | `feat/karen-canvas` | Full offline test suite `backend/api/tests.py` | [07-karen.md](docs/agents/07-karen.md) |
-| 8 | Svet | `feat/svet-controls` | `backend/Dockerfile`, `nginx/nginx.conf` (security headers), `docker-compose.yml` | [08-svet.md](docs/agents/08-svet.md) |
+**Wave 2** = complete frontend. **Wave 3** = production Docker/Nginx on port 8080 + small fixes.
 
-Merge queue: **Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen**.
+**Phase A queue:** `Lead → Suro → Artush → Daniel → Karen → Svet → Hayk → Mariam`  
+**Phase B queue:** `Artush → Mariam → Daniel → Karen → Svet → Hayk`
 
 ---
 
 ## Հայերեն
 
-**Մանրամասն՝** [task-wave1.md](task-wave1.md)։ **Git՝** [CONTRIBUTING.md](CONTRIBUTING.md)։ **Անվտանգություն՝** [SECURITY.md](SECURITY.md)։ **Lead-ի տախտակ՝** [docs/zones/lead/README.md](docs/zones/lead/README.md)։
+**Մանրամասն՝** [task-wave2.md](task-wave2.md)։ **Deploy՝** [task-wave3.md](task-wave3.md)։ **Wave 1 սխալներ՝** [docs/fix.md](docs/fix.md)։
 
-Ընթացիկ աշխատանքը **Wave 1 (Օր 1)** է՝ մոդուլային Django 5 JSON API `backend/data/countries.json`-ի վրա (241 տարածք, առանց ԲԴ մոդելների), Docker/Nginx փաթեթավորում և ամբողջական օֆլայն թեստեր։ Մեկ գոտի՝ մեկ աշակերտի։ `main` չpush անել։ PR-ը միայն `dev`։
+**Wave 1-ը փակված է `dev`-ում։** Նոր կոդը՝ միայն `frontend/`։
 
-| # | Անուն | Ճյուղ | Գոտի | Գործակալ |
-|---|------|--------|------|-----------|
-| 1 | Lead | `feat/lead` | Wave 1-ի տախտակ, դռների ստուգում, սմոուք (ֆիչեր չի գրում) | [01-lead.md](docs/agents/01-lead.md) |
-| 2 | Suro | `feat/suro-platform` | Django հիմք՝ `settings.py`, `config/urls.py`, `api/urls.py`, `.env.example`, stub-եր | [02-suro.md](docs/agents/02-suro.md) |
-| 3 | Artush | `feat/artush-data` | Քեշ-բեռնիչ `data_loader.py` և վալիդատոր `validators.py` | [03-artush.md](docs/agents/03-artush.md) |
-| 4 | Hayk | `feat/hayk-gateway` | `GET /api/health/` և `GET /api/countries/<identifier>/` | [04-hayk.md](docs/agents/04-hayk.md) |
-| 5 | Mariam | `feat/mariam-search` | `search.py` և `GET /api/countries/` (`?q=`, `?region=`, `?slim=1`) | [05-mariam.md](docs/agents/05-mariam.md) |
-| 6 | Daniel | `feat/daniel-regions` | `regions.py` և `GET /api/regions/` (35 տարածաշրջան) | [06-daniel.md](docs/agents/06-daniel.md) |
-| 7 | Karen | `feat/karen-canvas` | Օֆլայն թեստերի փաթեթ `backend/api/tests.py` | [07-karen.md](docs/agents/07-karen.md) |
-| 8 | Svet | `feat/svet-controls` | `backend/Dockerfile`, `nginx/nginx.conf` (security headers), `docker-compose.yml` | [08-svet.md](docs/agents/08-svet.md) |
+**Wave 2** = ամբողջ frontend, **Wave 3** = deploy + փոքր ուղղումներ։
 
-Merge-ի հերթը՝ **Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen**։
+**Ֆազա A.** `Lead → Suro → Artush → Daniel → Karen → Svet → Hayk → Mariam`  
+**Ֆազա B.** `Artush → Mariam → Daniel → Karen → Svet → Hayk`
+
+---
+
+## Архив — Wave 1 (Backend JSON API, закрыта)
+
+См. [task-wave1.md](task-wave1.md). Все 8 PR в `dev`: #3 Lead, #2 Suro, #4 Artush, #5 Mariam, #6 Daniel, #7 Hayk, #8 Svet, #9 Karen.

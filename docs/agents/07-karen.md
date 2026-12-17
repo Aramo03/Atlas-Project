@@ -4,6 +4,8 @@
 > **EN:** Hand this entire file to your AI coding agent. Student number: **7**.  
 > **HY:** Այս ֆայլն ամբողջությամբ տուր քո AI գործակալին։ Աշակերտի համարը՝ **7**։
 
+> **АКТИВНА WAVE 2 (Frontend).** Контракт: [task-wave2.md](../../task-wave2.md). Замечания Wave 1: [docs/fix.md](../fix.md). Подробные шаги Wave 2 — [01-lead.md](01-lead.md) (секции 4–5).
+
 ---
 
 ## Русский (Подробный промпт для AI-агента)
