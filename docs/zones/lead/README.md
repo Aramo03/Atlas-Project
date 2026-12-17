@@ -5,29 +5,47 @@
 ## Русский
 
 **Номер ученика:** 1 · **Ветка:** `feat/lead`  
-**Текущее задание:** [task-wave1.md](../../../task-wave1.md) · **Короткий список:** [TASK.md](../../../TASK.md) · **Безопасность:** [SECURITY.md](../../../SECURITY.md)  
+**Текущее задание:** [task-wave2.md](../../../task-wave2.md) · **Deploy:** [task-wave3.md](../../../task-wave3.md) · **Fix list:** [docs/fix.md](../../fix.md) · **Короткий список:** [TASK.md](../../../TASK.md) · **Безопасность:** [SECURITY.md](../../../SECURITY.md)  
 **Агент Lead:** [docs/agents/01-lead.md](../../agents/01-lead.md) (отдать агенту целиком).
 
 Lead не пишет код фич за учеников. Вся работа Lead — проверять PR по воротам, соблюдать очередь merge, контролировать чеклист [SECURITY.md](../../../SECURITY.md), обновлять колонку «Статус» и открывать следующую волну только после полного закрытия текущей.
 
 ---
 
-## Доска merge — Wave 1 (День 1 · Backend JSON API)
+## Доска merge — Wave 2 (Фаза A · ядро Frontend)
 
-Колонка `#` — номер участника (совпадает с `TASK.md` и `docs/agents/`). Колонка «После кого» — кто уже должен быть в `dev`, прежде чем мержить эту строку. Номер PR не ставить до реального merge.
+Колонка «После кого» — кто уже `в dev` перед этим PR. Контракт: [task-wave2.md](../../../task-wave2.md). Ошибки Wave 1: [docs/fix.md](../../fix.md).
 
 | # | Имя | Ветка | Зона | После кого | PR | Статус |
 |---|-----|--------|------|------------|----|--------|
 | 1 | Lead | `feat/lead` | lead | — | — | в ревью |
-| 2 | Suro | `feat/suro-platform` | platform | Lead | — | не начато |
-| 3 | Artush | `feat/artush-data` | data | Suro | — | не начато |
-| 5 | Mariam | `feat/mariam-search` | countries-search | Artush | — | не начато |
-| 6 | Daniel | `feat/daniel-regions` | regions | Mariam | — | не начато |
-| 4 | Hayk | `feat/hayk-gateway` | detail-health | Daniel | — | не начато |
-| 8 | Svet | `feat/svet-controls` | infra | Hayk | — | не начато |
-| 7 | Karen | `feat/karen-canvas` | backend-tests | Svet | — | не начато |
+| 2 | Suro | `feat/suro-platform` | next-platform | Lead | — | не начато |
+| 3 | Artush | `feat/artush-data` | geo-utils | Suro | — | не начато |
+| 6 | Daniel | `feat/daniel-regions` | map-renderer | Artush | — | не начато |
+| 7 | Karen | `feat/karen-canvas` | flat-atlas | Daniel | — | не начато |
+| 8 | Svet | `feat/svet-controls` | map-interactions | Karen | — | не начато |
+| 4 | Hayk | `feat/hayk-gateway` | gateway-ui | Svet | — | не начато |
+| 5 | Mariam | `feat/mariam-search` | atlas-app-core | Hayk | — | не начато |
 
-Очередь именами: **Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen**.
+**Фаза A:** `Lead → Suro → Artush → Daniel → Karen → Svet → Hayk → Mariam`  
+**Фаза B (отдельная доска после закрытия A):** `Artush → Mariam → Daniel → Karen → Svet → Hayk`
+
+---
+
+## Архив — Wave 1 (Backend, закрыта · `dev` @ `a82497c`)
+
+| # | Имя | PR | Статус |
+|---|-----|-----|--------|
+| 1 | Lead | #3 | в dev |
+| 2 | Suro | #2 | в dev |
+| 3 | Artush | #4 | в dev |
+| 5 | Mariam | #5 | в dev |
+| 6 | Daniel | #6 | в dev |
+| 4 | Hayk | #7 | в dev |
+| 8 | Svet | #8 | в dev |
+| 7 | Karen | #9 | в dev |
+
+Чеклист закрытия Wave 1: [x] все PR · [x] `manage.py check/test` · [x] `docker compose config` · [x] hotfix `views_regions.py` (см. [fix.md](../../fix.md)).
 
 Допустимые значения колонки «Статус»:
 - `не начато` — PR этой волны ещё не открыт
