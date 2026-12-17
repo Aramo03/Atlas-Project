@@ -1,0 +1,74 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-space: #03050c;
+  --glass-bg: rgba(8, 14, 30, 0.68);
+  --glass-border: rgba(120, 180, 255, 0.22);
+  --glass-border-strong: rgba(96, 210, 255, 0.45);
+  --text-primary: #f1f6ff;
+  --text-secondary: #98b0d4;
+  --accent: #38bdf8;
+  --accent-glow: rgba(56, 189, 248, 0.35);
+  --violet: #a78bfa;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+html,
+body {
+  background: var(--bg-space);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, sans-serif;
+  user-select: none;
+}
+
+#app {
+  position: relative;
+}
+
+#scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+  touch-action: none;
+  transition: filter 0.8s ease;
+}
+
+#app.is-gateway #scene-canvas {
+  filter: saturate(0.82) brightness(0.76);
+}
+
+:where(#app.is-atlas, #app:not(.is-gateway)) #scene-canvas {
+  cursor: grab;
+}
+
+#scene-canvas.is-country {
+  cursor: pointer;
+}
+
+#scene-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.hud-hidden,
+.hud-hidden * {
+  pointer-events: none !important;
+}
+
+.hud-hidden {
+  opacity: 0 !important;
+  transform: translateY(10px);
+}
