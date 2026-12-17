@@ -6,17 +6,20 @@
 
 Командный проект **ATLAS** — интерактивный 2D-атлас мира на основе данных Natural Earth (241 территория). Проект собирается по волнам строго через ветки `feat/...` и Pull Request в `dev`.
 
-**Текущая активная волна:** Wave 1 (Backend JSON-API, тесты и базовая упаковка Docker/Nginx).  
-Следующие волны открывает Lead после закрытия всех ворот текущей волны.
+**Текущая активная волна:** Wave 2 (весь Frontend — Next.js, карта, Gateway, HUD).  
+**Wave 1 (Backend)** закрыта в `dev`. **Wave 3** — deploy на `:8080` и мелкие правки ([task-wave3.md](task-wave3.md)).  
+Разбор ошибок Wave 1: [docs/fix.md](docs/fix.md).
 
 ### С чего начать
 
 1. [CONTRIBUTING.md](CONTRIBUTING.md) — правила Git: в `main` не пушить, работа только в своей ветке, PR только в `dev`.
 2. [SECURITY.md](SECURITY.md) — правила безопасности кода, секретов, заголовков и проверки PR.
-3. [TASK.md](TASK.md) — короткий список ролей, веток и очереди merge для Wave 1.
-4. [task-wave1.md](task-wave1.md) — полный технический контракт Wave 1, границы файлов и ворота приёмки.
-5. [docs/zones/lead/README.md](docs/zones/lead/README.md) — доска merge Lead и статусы PR.
-6. `docs/agents/` — подробный промпт для AI-агента каждого участника (отдаётся агенту целиком).
+3. [TASK.md](TASK.md) — роли, ветки и очередь merge для **Wave 2**.
+4. [task-wave2.md](task-wave2.md) — полный контракт Frontend (фазы A и B).
+5. [docs/fix.md](docs/fix.md) — личные замечания Lead по Wave 1.
+6. [task-wave1.md](task-wave1.md) — архив Backend (закрыта).
+7. [docs/zones/lead/README.md](docs/zones/lead/README.md) — доска merge Lead и статусы PR.
+8. `docs/agents/` — подробный промпт для AI-агента каждого участника (отдаётся агенту целиком).
 
 ### Стек (Wave 1)
 
@@ -58,8 +61,7 @@ python manage.py runserver
 
 Team project **ATLAS** — an interactive 2D World Atlas powered by Natural Earth data (241 territories). The team builds the project in waves using personal `feat/...` branches and pull requests into `dev`.
 
-**Current active wave:** Wave 1 (Backend JSON API, tests, and base Docker/Nginx packaging).  
-Lead opens subsequent waves only after every gate of the current wave passes.
+**Current active wave:** Wave 2 (full Frontend). Wave 1 Backend is done on `dev`. Wave 3 = deploy + small fixes. See [docs/fix.md](docs/fix.md).
 
 ### Start here
 
@@ -90,8 +92,7 @@ After Wave 1 closes, the following endpoints are live: `/api/health/`, `/api/cou
 
 **ATLAS** թիմային նախագիծը ինտերակտիվ 2D աշխարհի ատլաս է՝ հիմնված Natural Earth տվյալների վրա (241 տարածք)։ Նախագիծը հավաքվում է ալիքներով՝ `feat/...` ճյուղերով և Pull Request-ներով դեպի `dev`։
 
-**Ընթացիկ ակտիվ ալիքը՝** Wave 1 (Backend JSON API, թեստեր և Docker/Nginx հիմնական փաթեթավորում)։  
-Հաջորդ ալիքները բացում է Lead-ը՝ ընթացիկ ալիքի բոլոր դռները փակելուց հետո։
+**Ընթացիկ ակտիվ ալիքը՝** Wave 2 (ամբողջ Frontend)։ Wave 1 Backend-ը փակված է։ Wave 3՝ deploy։ [docs/fix.md](docs/fix.md)։
 
 ### Ինչից սկսել
 
