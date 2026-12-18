@@ -1,134 +1,141 @@
-# AI Agent Prompt — Wave 1 — #4 Hayk (`detail-health`)
+# AI Agent Prompt — #4 Hayk (`feat/hayk-gateway`)
 
-> **RU:** Скопируй и отдай этот файл своему AI-агенту целиком. Номер ученика: **4** (совпадает с [TASK.md](../../TASK.md) и [task-wave1.md](../../task-wave1.md)).  
-> **EN:** Hand this entire file to your AI coding agent. Student number: **4**.  
-> **HY:** Այս ֆայլն ամբողջությամբ տուր քո AI գործակալին։ Աշակերտի համարը՝ **4**։
+> **RU:** Отдай файл агенту целиком. Ученик **#4 Hayk**. Волна **Wave 2**.  
+> **EN:** Student **#4**. Wave **2**.  
+> **HY:** Աշակերտ **#4**։ Wave **2**։
 
-> **АКТИВНА WAVE 2 (Frontend).** Контракт: [task-wave2.md](../../task-wave2.md). Замечания Wave 1: [docs/fix.md](../fix.md). Подробные шаги Wave 2 — [01-lead.md](01-lead.md) (секции 4–5).
+**Контракт:** [task-wave2.md](../../task-wave2.md) · **Ошибки Wave 1:** [docs/fix.md](../fix.md)
+
+`views_health.py` и `views_country_detail.py` уже в `dev`. Не трогать. Коммиты называй `feat(gateway): ...`, не `task wave 1`.
 
 ---
 
-## Русский (Подробный промпт для AI-агента)
+## Русский
 
-### 1. Кто ты и твоя роль в очереди
+### Роль
 
-Ты — AI-агент ученика **#4 Hayk**, зона **`detail-health`**, ветка **`feat/hayk-gateway`**, волна **Wave 1 (День 1 · Backend JSON API)**.
-
-- **Очередь merge Wave 1:** `Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen`.
-- **После кого ты мержишься:** после **#6 Daniel** (к этому моменту в `dev` уже лежат Suro, Artush, Mariam и Daniel). Обязательно влей свежий `dev` перед работой и перед PR!
-- **Базовая ветка PR:** `dev`. В `main` не пушить, `--force` не делать.
-
-### 2. Команды Git перед началом работы
+- **Ветка:** `feat/hayk-gateway` · **base:** `dev`.
+- **Фаза A** после **Svet**: `frontend/components/GatewayOverlay.jsx` и `GatewayOverlay.css`. Не трогать `AtlasApp.jsx` и `atlasMap.js`.
+- **Фаза B** после **Svet (док и хоткеи)**: ты собираешь финальный `frontend/components/AtlasApp.jsx` и добавляешь `frontend/app/responsive.css`. Это второй PR. До него Mariam уже положила базовый `AtlasApp` — ты его **дописываешь**, не выкидывая загрузку карты и Gateway.
 
 ```bash
-git checkout dev
-git pull origin dev
-git checkout -b feat/hayk-gateway
-```
-*(Если ветка уже существует: `git checkout feat/hayk-gateway && git merge dev`.)*
-
-### 3. Карта репозитория (что уже лежит в `dev`)
-
-- `backend/api/urls.py` (Suro) уже подключил:
-  - `/api/health` и `/api/health/` → `api.views_health.health`
-  - `/api/countries/<str:identifier>` и `/api/countries/<str:identifier>/` → `api.views_country_detail.country_detail`
-- `backend/api/data_loader.py` (Artush) даёт: `get_countries()`, `find_country(identifier)`, `strip_geometry(country)`.
-- `backend/api/validators.py` (Artush) даёт: `parse_slim(value)`, `json_error(message, status)`, `require_get(request)`.
-- Контракт волны: [task-wave1.md](../../task-wave1.md). Безопасность: [SECURITY.md](../../SECURITY.md).
-
-### 4. Границы файлов (строго!)
-
-**МОЖНО изменять ТОЛЬКО эти 2 файла:**
-1. `backend/api/views_health.py`
-2. `backend/api/views_country_detail.py`
-
-**НЕЛЬЗЯ:**
-- Менять `urls.py`, `settings.py`, `data_loader.py`, `validators.py`, `search.py`, `views_countries.py`, `regions.py`, `views_regions.py`, `countries.json`, `tests.py`.
-- Писать свою копию поиска страны или чтения `countries.json` — вызывать **только** функции Artush (`get_countries`, `find_country`, `strip_geometry`, `parse_slim`, `json_error`, `require_get`).
-
-### 5. Подробная пошаговая техническая спецификация
-
-#### Файл 1: `backend/api/views_health.py`
-
-Замени 501-заглушку на рабочую функцию `health(request)`:
-1. Проверь HTTP-метод через `require_get(request)` (если вернулся `JsonResponse` с 405 — сразу верни его).
-2. Получи число территорий через `len(get_countries())` (должно быть `241`).
-3. Верни `JsonResponse` со статусом `200` и точной структурой:
-```json
-{
-  "status": "ok",
-  "service": "atlas-api",
-  "territories": 241
-}
+git checkout dev && git pull origin dev
+git checkout feat/hayk-gateway && git merge origin/dev
 ```
 
-#### Файл 2: `backend/api/views_country_detail.py`
+### Фаза A — Gateway
 
-Замени 501-заглушку на рабочую функцию `country_detail(request, identifier)`:
-1. Проверь HTTP-метод через `require_get(request)` (если не `GET` → `405 {"error": "Method not allowed"}`).
-2. Разбери опциональный query-параметр `slim` через `parse_slim(request.GET.get('slim'))`:
-   - Если `parse_slim` бросил `ValueError as exc`, верни `json_error(str(exc), status=400)`.
-3. Найди страну через `country = find_country(identifier)`.
-   - Если `country is None`, верни `json_error('Country not found', status=404)`.
-4. Если `slim` равен `True`: `payload = strip_geometry(country)`.
-   Иначе: `payload = country`.
-5. Верни `JsonResponse(payload, status=200)`.
+Компонент `GatewayOverlay({ phase, ready, loadError, onOpen })`.
 
-**Проверить важные случаи:**
-- `/api/countries/051` и `/api/countries/051/` → `200`, `name == "Armenia"`, `capital == "Yerevan"`, содержит `geometry`.
-- `/api/countries/AM/` и `/api/countries/am/` → `200`, `name == "Armenia"` (благодаря логике `find_country` Artush).
-- `/api/countries/ZW/?slim=1` → `200`, `name == "Zimbabwe"`, ключ `geometry` отсутствует.
-- `/api/countries/ZW/?slim=bad` → `400`, `{"error": "..."}`.
-- `/api/countries/UNKNOWN/` → `404`, `{"error": "Country not found"}`.
-- `POST /api/health/` или `DELETE /api/countries/AM/` → `405`, `{"error": "Method not allowed"}`.
+Корень:
 
-### 6. Требования безопасности ([SECURITY.md](../../SECURITY.md))
-
-- Оба эндпоинта строго `GET`-only (`405` на все остальные методы).
-- Никакого чтения файлов по `identifier` (никакого Path Traversal).
-- В ответах об ошибках `400`/`404`/`405` только `{"error": "..."}` без traceback и без отражения небезопасного ввода.
-- Кешированный словарь `country` никогда не мутируется.
-
-### 7. Команды самопроверки перед PR
-
-```bash
-cd backend
-python manage.py check
-python -c "import os, json, django; os.environ['DJANGO_SETTINGS_MODULE']='config.settings'; django.setup(); from django.test import Client; c = Client(); r1 = c.get('/api/health/'); assert r1.status_code == 200 and r1.json() == {'status': 'ok', 'service': 'atlas-api', 'territories': 241}; assert c.post('/api/health/').status_code == 405; r2 = c.get('/api/countries/051/'); assert r2.status_code == 200 and r2.json()['name'] == 'Armenia' and 'geometry' in r2.json(); r3 = c.get('/api/countries/am/?slim=1'); assert r3.status_code == 200 and r3.json()['name'] == 'Armenia' and 'geometry' not in r3.json(); assert c.get('/api/countries/AM/?slim=nope').status_code == 400; assert c.get('/api/countries/NOPE/').status_code == 404; assert c.post('/api/countries/AM/').status_code == 405; print('ALL HAYK CHECKS PASSED')"
-git status
-git diff --name-only origin/dev...HEAD
+```jsx
+<section className={gatewayClass} aria-label="Atlas Gateway">
 ```
 
-### 8. Definition of Done (Ворота Lead)
+`gatewayClass` = `'gateway'`
 
-Lead не мержит PR, пока не выполнено всё:
-- `GET /api/health` и `/api/health/` возвращают `200 {"status": "ok", "service": "atlas-api", "territories": 241}`.
-- `GET /api/countries/051/` и `/api/countries/AM/` возвращают Armenia (`200`), `?slim=1` убирает `geometry`, `?slim=bad` даёт `400`, неизвестный id даёт `404`.
-- Не-GET методы возвращают `405`.
-- В `git diff` ровно 2 файла (`views_health.py` и `views_country_detail.py`).
+- плюс `is-opening`, если `phase` равен `opening`, `atlas` или `closing`
+- плюс `is-gone`, если `phase === 'atlas'`
+
+`.gateway-stage` с `aria-hidden="true"` — 8 слоёв, именно эти классы:
+
+1. `.gw-glow`
+2. `.gw-ring.gw-ring-a`
+3. `.gw-ring.gw-ring-b` — пунктир, вращение 46s
+4. `.gw-ring.gw-ring-c` — вращение 28s reverse
+5. `.gw-ring.gw-ring-d`
+6. `.gw-ticks` — `repeating-conic-gradient`, маска `radial-gradient`, вращение 80s
+7. `.gw-core`
+8. `.gw-meridian`
+
+`.gateway-panel`:
+
+- `.galaxy-badge` — текст `GATEWAY · 2D ATLAS`
+- `<h1 className="galaxy-title">ATLAS</h1>`
+- `<p className="galaxy-subtitle">The gateway opens onto a flat world map.</p>`
+- кнопка `className="cta-btn" type="button" onClick={onOpen} disabled={!ready}`
+  - текст: `loadError || (ready ? 'Open the Gateway' : 'Loading map')`
+  - рядом inline SVG стрелки вправо
+- `.gateway-meta` — три `<span>`: `241 territories`, `Pan and zoom`, `Natural Earth`
+
+CSS (обязательные значения):
+
+- секция на весь экран, `position: fixed; inset: 0; z-index: 40`; flex по центру; пока видна — ловит клики
+- `.gateway.is-opening .gateway-stage`: анимация к `transform: scale(2.55); opacity: 0` за `1.05s` с `cubic-bezier(0.22, 1, 0.36, 1)`
+- `.gateway.is-gone`: `pointer-events: none`
+- `.galaxy-title`: градиентный текст (`background-clip: text`), от `--text-primary` к `--accent`
+- `.cta-btn`: стекло, рамка `var(--glass-border-strong)`, hover чуть поднимает кнопку (`translateY(-2px)`)
+- кольца: `border-radius: 50%`, размеры ступенью (например 100% / 78% / 56% / 34%), цвет `var(--accent)` с прозрачностью
+- `@keyframes` с именами `spin`, `spinReverse`, `ticks`
+
+Кнопка `disabled`, пока `ready === false`. После открытия слой не перехватывает карту.
+
+Коммит: `feat(gateway): add atlas gateway overlay`.
+
+### Фаза B — финальный AtlasApp и адаптив
+
+Файлы: `frontend/components/AtlasApp.jsx`, `frontend/app/responsive.css`.
+
+Сохрани из базового AtlasApp Mariam:
+
+- `'use client'`
+- состояния `phase`, `countries`, `loadError`, `hover`, `selected`, `coords`
+- `fetchCountries`, создание `FlatAtlas`, `openGateway` (1050 ms до `atlas` и `interactive = true`), `returnToGateway`
+- canvas `#scene-canvas` и `<GatewayOverlay>`
+
+Добавь:
+
+- импорты `TopHud`, `CountryTooltip`, `SelectedPanel`, `ControlDock`, `searchCountries`, `useAtlasHotkeys`
+- `query`, `searchOpen`
+- `matches = useMemo(() => searchCountries(countries, query), [countries, query])`
+- `chooseCountry(country)` — записать `query` именем страны, закрыть список, `atlasRef.current?.select(country, true)`
+- в `returnToGateway` дополнительно сбросить `hover`, `selected`, `query`, `searchOpen`, `coords = '2D Atlas'`
+- `onClose` панели: `atlasRef.current?.select(null)` и `setSelected(null)`
+- зум-кнопки вызывают `zoomBy(1.4)` / `zoomBy(1 / 1.4)`, reset — `reset()`, gateway — `returnToGateway`
+- `useAtlasHotkeys` с `phaseRef` и этими колбэками
+- HUD спрятан (`hidden`), пока `phase !== 'atlas'`
+
+`responsive.css`:
+
+`@media (max-width: 780px)`:
+
+- `.gateway-stage` до `min(78vw, 420px)`
+- `.search`: `order: 3; width: 100%`
+- спрятать `.status-pills` и `.gesture-tip`
+- `.selected-panel`: `top: 128px; left: 12px; right: 12px; bottom: auto`
+- `.hud-controls` и `.ctrl-btn` компактнее (меньше padding)
+
+`@media (prefers-reduced-motion: reduce)`:
+
+- отключить вращение колец и пульсацию `.brand-dot` (`animation: none`)
+
+Подключи `responsive.css` из `layout.jsx` **нельзя** — `layout.jsx` зона Suro. Импортируй `../app/responsive.css` из `AtlasApp.jsx`.
+
+Коммит: `feat(gateway): wire atlas HUD and responsive layout`.
+
+### Ворота
+
+- `npm run build`
+- desktop 1440 и mobile 390 без горизонтального скролла
+- кнопка Gateway не активна, пока API не ответил
 
 ---
 
-## English (AI Agent Prompt)
+## English
 
-You are the AI agent for student **#4 Hayk**, zone **`detail-health`**, branch **`feat/hayk-gateway`**, **Wave 1 (Day 1)**. Wait until **#6 Daniel** is merged into `dev`, merge fresh `dev`, and open PR with `base: dev`. Never push `main`.
+**#4 Hayk**, `feat/hayk-gateway`.
 
-- **Allowed files ONLY:** `backend/api/views_health.py`, `backend/api/views_country_detail.py`.
-- **Forbidden:** editing `urls.py`, `settings.py`, `data_loader.py`, `validators.py`, `views_countries.py`, `views_regions.py`, `countries.json`, or writing custom JSON loading/lookup instead of calling Artush's helpers.
-- **Specifications:**
-  1. `views_health.health(request)`: enforce `GET` via `require_get` (405 otherwise); return `200 {"status": "ok", "service": "atlas-api", "territories": len(get_countries())}`.
-  2. `views_country_detail.country_detail(request, identifier)`: enforce `GET` via `require_get`; validate `slim` via `parse_slim` (400 on `ValueError`); look up via `find_country(identifier)` (404 `{"error": "Country not found"}` if `None`); apply `strip_geometry` when `slim=True`; return `200` JSON object.
-- **Done when:** health returns 241 territories, `/api/countries/051/` and `/api/countries/am/?slim=1` return Armenia properly, missing IDs return 404, non-GET returns 405, and [SECURITY.md](../../SECURITY.md) passes.
+**Phase A:** `GatewayOverlay.jsx` + `.css` only. Props `{ phase, ready, loadError, onOpen }`. Classes `gateway`, `is-opening` for opening/atlas/closing, `is-gone` for atlas. Eight stage layers (glow, rings a–d, ticks, core, meridian). Badge `GATEWAY · 2D ATLAS`, title `ATLAS`, subtitle `The gateway opens onto a flat world map.`, button text `loadError || (ready ? 'Open the Gateway' : 'Loading map')`, meta `241 territories` / `Pan and zoom` / `Natural Earth`. Opening animation `scale(2.55)` and `opacity: 0` in `1.05s` with `cubic-bezier(0.22, 1, 0.36, 1)`. `is-gone` sets `pointer-events: none`.
+
+**Phase B:** extend `AtlasApp.jsx` (do not drop map loading) with TopHud, tooltip, selected panel, control dock, `searchCountries`, hotkeys, and `responsive.css` (max-width 780px and `prefers-reduced-motion`). Import the CSS from `AtlasApp.jsx`.
 
 ---
 
-## Հայերեն (AI գործակալի հրահանգ)
+## Հայերեն
 
-Դու աշակերտ **#4 Hayk**-ի AI գործակալն ես, գոտին՝ **`detail-health`**, ճյուղը՝ **`feat/hayk-gateway`**, **Wave 1 (Օր 1)**։ Սպասիր **#6 Daniel**-ի merge-ին `dev`, ձուլիր թարմ `dev`-ը և բացիր PR `base: dev`։
+**#4 Hayk**, ճյուղ՝ `feat/hayk-gateway`։
 
-- **Թույլատրված ֆայլեր (ՄԻԱՅՆ 2 ֆայլ).** `backend/api/views_health.py`, `backend/api/views_country_detail.py`։
-- **Արգելված է.** փոխել `urls.py`, `settings.py`, `data_loader.py`, `validators.py`, `views_countries.py`, `views_regions.py`, `countries.json`։
-- **Պահանջներ.**
-  1. `health(request)`՝ միայն `GET` (`405` այլ մեթոդին), վերադարձնել `{"status": "ok", "service": "atlas-api", "territories": 241}`։
-  2. `country_detail(request, identifier)`՝ միայն `GET`, ստուգել `slim`-ը `parse_slim`-ով (`400` սխալին), փնտրել `find_country(identifier)`-ով (`404` եթե չկա), կիրառել `strip_geometry` եթե `slim=True`։
-- **Ավարտված է, երբ** `/api/health/`, `/api/countries/051/`, `/api/countries/am/?slim=1`, `400`, `404` և `405` բոլոր ստուգումներն անցնում են։
+**Ֆազա A.** Միայն Gateway էկրանը՝ 8 շերտ, կոճակ `Open the Gateway`, անջատված է մինչև քարտեզը բեռնվի։ Բացվելուց հետո շերտը չի փակում քարտեզը (`pointer-events: none`)։
+
+**Ֆազա B.** Ավարտիր `AtlasApp.jsx`-ը (HUD, որոնում, tooltip, վահանակ, կոճակներ, hotkey) և `responsive.css` (մինչև 780px)։ `atlasMap.js`-ը չփոխել։

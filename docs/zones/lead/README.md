@@ -18,8 +18,8 @@ Lead не пишет код фич за учеников. Вся работа Le
 
 | # | Имя | Ветка | Зона | После кого | PR | Статус |
 |---|-----|--------|------|------------|----|--------|
-| 1 | Lead | `feat/lead` | lead | — | — | в ревью |
-| 2 | Suro | `feat/suro-platform` | next-platform | Lead | — | не начато |
+| 1 | Lead | `feat/lead` | lead | — | #12 | в dev |
+| 2 | Suro | `feat/suro-platform` | next-platform | Lead | #13 | в dev |
 | 3 | Artush | `feat/artush-data` | geo-utils | Suro | — | не начато |
 | 6 | Daniel | `feat/daniel-regions` | map-renderer | Artush | — | не начато |
 | 7 | Karen | `feat/karen-canvas` | flat-atlas | Daniel | — | не начато |
@@ -29,6 +29,29 @@ Lead не пишет код фич за учеников. Вся работа Le
 
 **Фаза A:** `Lead → Suro → Artush → Daniel → Karen → Svet → Hayk → Mariam`  
 **Фаза B (отдельная доска после закрытия A):** `Artush → Mariam → Daniel → Karen → Svet → Hayk`
+
+### Как мержить учеников (Фаза A) — для преподавателя
+
+Lead уже в `dev` ([PR #12](https://github.com/Aramo03/Atlas-Project/pull/12)). Suro уже в `dev` ([PR #13](https://github.com/Aramo03/Atlas-Project/pull/13), `99d9b68`). Backend не трогать. Следующий в очереди — **Artush**, после его нового PR в `dev`.
+
+Порядок (base всегда `dev`, не `main`):
+
+1. **Suro** `feat/suro-platform` — **в dev, PR #13.** Ровно 9 файлов: `frontend/package.json`, `next.config.js`, `app/layout.jsx`, `app/page.jsx`, `app/globals.css`, `lib/api.js`, `Dockerfile`, `.dockerignore`, stub `components/AtlasApp.jsx`. Ворота `npm install && npm run build` пройдены (Next.js 15.5.31).
+2. **Artush** `feat/artush-data` — только `frontend/lib/geoUtils.js`. Ворота: `npm run build`; `formatCoords(40.28, 44.93)` → `40.3° N, 44.9° E`.
+3. **Daniel** `feat/daniel-regions` — только `frontend/lib/atlasRenderer.js`. Ворота: `npm run build`.
+4. **Karen** `feat/karen-canvas` — `frontend/lib/atlasMap.js` + stub `atlasInteractions.js`. Ворота: `npm run build`.
+5. **Svet** `feat/svet-controls` — только `frontend/lib/atlasInteractions.js`. Ворота: `npm run build`.
+6. **Hayk** `feat/hayk-gateway` — `GatewayOverlay.jsx` + `.css`. Ворота: `npm run build`; кнопка `disabled`, пока карта не загружена.
+7. **Mariam** `feat/mariam-search` — только `frontend/components/AtlasApp.jsx` (ветка именно `feat/mariam-search`). Ворота: карта под Gateway, «Open the Gateway» открывает pan/zoom.
+
+Перед каждым merge: `git diff --name-only origin/dev...<ветка>` — только файлы зоны; чеклист [SECURITY.md](../../../SECURITY.md); участник из «После кого» уже `в dev`. После merge вписать номер PR и статус `в dev` в эту таблицу (следующий коммит на `feat/lead`).
+
+### Журнал Wave 2
+
+- **PR #13 Suro** (`8b48926`, merge `99d9b68`) — **PASS.** Diff ровно из 9 файлов контракта [02-suro.md](../../agents/02-suro.md). `cd frontend && npm install && npm run build` зелёный. Backend не изменён. Секретов, `eval`, `dangerouslySetInnerHTML`, `NEXT_PUBLIC_` нет. Rewrite: `/api/:path*` → `BACKEND_URL` или `http://127.0.0.1:8000`.
+- Не блокирует merge: в `AtlasApp.jsx` нет директивы `'use client'` (файл импортируется из client-компонента `page.jsx`); в `Dockerfile` есть лишняя строка `USER node`; `.dockerignore` дополнительно исключает `.env*`, `db.sqlite3`, `__pycache__`; курсор `grab` задан через `:where(...)`.
+- **Следующий — Artush.** `origin/feat/artush-data` (`b1eb097`) лежит на текущем `dev` и меняет только `frontend/lib/geoUtils.js`. PR ещё нет. Локальная проверка: `formatCoords(40.28, 44.93)` → `40.3° N, 44.9° E`; `paletteFor("Caucasus / Western Asia")` → палитра Europe; `inBox` через антимеридиан верный.
+- **Не мержить заранее:** `origin/feat/mariam-countries_search` (`0eb65b0`) — неверное имя ветки, очередь ещё не дошла (после Hayk), база `8262391` старше каркаса Suro. Коммит затирает `frontend/` (шаблон create-next-app, `layout.js` / `page.js` / `next.config.mjs`) и добавляет `TopHud` — это фаза B, не фаза A.
 
 ---
 
@@ -84,35 +107,44 @@ Lead не пишет код фич за учеников. Вся работа Le
 
 ### Чеклист закрытия Wave 1 (отмечать только после merge #7 Karen)
 
-- [ ] Все 7 PR учеников смержены в `dev` в правильном порядке
-- [ ] `cd backend && python manage.py check` — 0 ошибок
-- [ ] `cd backend && python manage.py test` — все тесты зелёные без сети
-- [ ] `GET /api/health/`, `/api/countries/`, `/api/countries/AM/`, `/api/regions/` проверены вручную
-- [ ] `docker compose config` проходит без ошибок
-- [ ] Чеклист [SECURITY.md](../../../SECURITY.md) пройден (нет `.env`, нет `db.sqlite3`, `DEBUG=False`)
+- [x] Все 7 PR учеников смержены в `dev` в правильном порядке
+- [x] `cd backend && python manage.py check` — 0 ошибок
+- [x] `cd backend && python manage.py test` — все тесты зелёные без сети
+- [x] `GET /api/health/`, `/api/countries/`, `/api/countries/AM/`, `/api/regions/` проверены вручную
+- [x] `docker compose config` проходит без ошибок
+- [x] Чеклист [SECURITY.md](../../../SECURITY.md) пройден (нет `.env`, нет `db.sqlite3`, `DEBUG=False`)
 
 ---
 
 ## English
 
-Student **1**, branch `feat/lead`. Do not write feature code for students. Merge PRs strictly in queue order into `dev` after checking each student's gates in [task-wave1.md](../../../task-wave1.md) and [SECURITY.md](../../../SECURITY.md).
+Student **1**, branch `feat/lead`. Wave 2 Phase A is open. Lead is **in dev** via [PR #12](https://github.com/Aramo03/Atlas-Project/pull/12). Suro is **in dev** via [PR #13](https://github.com/Aramo03/Atlas-Project/pull/13) (`npm run build` green, 9 allowed files). Next merge: **Artush** (`feat/artush-data` → `dev`). Contract: [task-wave2.md](../../../task-wave2.md).
 
-### Wave 1 Board (Day 1 · Backend JSON API)
+### Wave 2 Board (Phase A) — Lead row
+
+| # | Name | Branch | PR | Status |
+|---|------|--------|----|--------|
+| 1 | Lead | `feat/lead` | #12 | in dev |
+| 2 | Suro | `feat/suro-platform` | #13 | in dev |
+
+Full queue and merge steps are in the Russian section above. Wave 1 archive board:
+
+### Wave 1 Board (archived)
 
 | # | Name | Branch | Zone | After | PR | Status |
 |---|------|--------|------|-------|----|--------|
-| 1 | Lead | `feat/lead` | lead | — | — | in review |
-| 2 | Suro | `feat/suro-platform` | platform | Lead | — | not started |
-| 3 | Artush | `feat/artush-data` | data | Suro | — | not started |
-| 5 | Mariam | `feat/mariam-search` | countries-search | Artush | — | not started |
-| 6 | Daniel | `feat/daniel-regions` | regions | Mariam | — | not started |
-| 4 | Hayk | `feat/hayk-gateway` | detail-health | Daniel | — | not started |
-| 8 | Svet | `feat/svet-controls` | infra | Hayk | — | not started |
-| 7 | Karen | `feat/karen-canvas` | backend-tests | Svet | — | not started |
+| 1 | Lead | `feat/lead` | lead | — | #3 | in dev |
+| 2 | Suro | `feat/suro-platform` | platform | Lead | #2 | in dev |
+| 3 | Artush | `feat/artush-data` | data | Suro | #4 | in dev |
+| 5 | Mariam | `feat/mariam-search` | countries-search | Artush | #5 | in dev |
+| 6 | Daniel | `feat/daniel-regions` | regions | Mariam | #6 | in dev |
+| 4 | Hayk | `feat/hayk-gateway` | detail-health | Daniel | #7 | in dev |
+| 8 | Svet | `feat/svet-controls` | infra | Hayk | #8 | in dev |
+| 7 | Karen | `feat/karen-canvas` | backend-tests | Svet | #9 | in dev |
 
 Queue: **Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen**.
 
-Status values: `not started`, `in review`, `in dev`. Do not close Wave 1 until all 7 student PRs are in `dev`, `python manage.py check` and `python manage.py test` are green, `docker compose config` passes, and [SECURITY.md](../../../SECURITY.md) is satisfied.
+Status values: `not started`, `in review`, `in dev`. Wave 1 is closed on `dev`. Wave 2 Phase A continues with Artush.
 
 ### Wave 1 Review Protocol & Kickoff Audit
 
@@ -132,24 +164,24 @@ Status values: `not started`, `in review`, `in dev`. Do not close Wave 1 until a
 
 ## Հայերեն
 
-Աշակերտ **1**, ճյուղը՝ `feat/lead`։ Աշակերտների փոխարեն ֆիչերի կոդ չգրել։ PR-ները merge անել `dev` խիստ հերթով՝ ստուգելով [task-wave1.md](../../../task-wave1.md)-ի դռները և [SECURITY.md](../../../SECURITY.md)-ի պահանջները։
+Աշակերտ **1**, ճյուղը՝ `feat/lead`։ Wave 2-ի Ֆազա A-ն բաց է։ Lead-ը **dev-ում** է ([PR #12](https://github.com/Aramo03/Atlas-Project/pull/12))։ Suro-ն **dev-ում** է ([PR #13](https://github.com/Aramo03/Atlas-Project/pull/13), `npm run build` կանաչ է)։ Հաջորդ merge-ը՝ **Artush** (`feat/artush-data` → `dev`)։ Պայմանագիր՝ [task-wave2.md](../../../task-wave2.md)։
 
 ### Wave 1-ի տախտակ (Օր 1 · Backend JSON API)
 
 | # | Անուն | Ճյուղ | Գոտի | Ումից հետո | PR | Կարգավիճակ |
 |---|------|--------|------|------------|----|------------|
-| 1 | Lead | `feat/lead` | lead | — | — | գրախոսության մեջ |
-| 2 | Suro | `feat/suro-platform` | platform | Lead | — | չսկսված |
-| 3 | Artush | `feat/artush-data` | data | Suro | — | չսկսված |
-| 5 | Mariam | `feat/mariam-search` | countries-search | Artush | — | չսկսված |
-| 6 | Daniel | `feat/daniel-regions` | regions | Mariam | — | չսկսված |
-| 4 | Hayk | `feat/hayk-gateway` | detail-health | Daniel | — | չսկսված |
-| 8 | Svet | `feat/svet-controls` | infra | Hayk | — | չսկսված |
-| 7 | Karen | `feat/karen-canvas` | backend-tests | Svet | — | չսկսված |
+| 1 | Lead | `feat/lead` | lead | — | #3 | dev-ում |
+| 2 | Suro | `feat/suro-platform` | platform | Lead | #2 | dev-ում |
+| 3 | Artush | `feat/artush-data` | data | Suro | #4 | dev-ում |
+| 5 | Mariam | `feat/mariam-search` | countries-search | Artush | #5 | dev-ում |
+| 6 | Daniel | `feat/daniel-regions` | regions | Mariam | #6 | dev-ում |
+| 4 | Hayk | `feat/hayk-gateway` | detail-health | Daniel | #7 | dev-ում |
+| 8 | Svet | `feat/svet-controls` | infra | Hayk | #8 | dev-ում |
+| 7 | Karen | `feat/karen-canvas` | backend-tests | Svet | #9 | dev-ում |
 
 Հերթը՝ **Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen**։
 
-Կարգավիճակի արժեքներ՝ `չսկսված`, `գրախոսության մեջ`, `dev-ում`։ Wave 1-ը չփակել, քանի դեռ բոլոր 7 PR-ները `dev`-ում չեն, `manage.py check`-ը և `manage.py test`-ը կանաչ չեն, և [SECURITY.md](../../../SECURITY.md)-ը ստուգված չէ։
+Կարգավիճակի արժեքներ՝ `չսկսված`, `գրախոսության մեջ`, `dev-ում`։ Wave 1-ը փակ է `dev`-ում։ Wave 2-ի Ֆազա A-ն շարունակվում է Artush-ով։
 
 ### Wave 1-ի ստուգման կարգ և մեկնարկային աուդիտ
 
