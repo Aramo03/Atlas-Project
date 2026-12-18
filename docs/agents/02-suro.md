@@ -1,161 +1,230 @@
-# AI Agent Prompt — Wave 1 — #2 Suro (`platform`)
+# AI Agent Prompt — #2 Suro (`feat/suro-platform`)
 
-> **RU:** Скопируй и отдай этот файл своему AI-агенту целиком. Номер ученика: **2** (совпадает с [TASK.md](../../TASK.md) и [task-wave1.md](../../task-wave1.md)).  
-> **EN:** Hand this entire file to your AI coding agent. Student number: **2**.  
-> **HY:** Այս ֆայլն ամբողջությամբ տուր քո AI գործակալին։ Աշակերտի համարը՝ **2**։
+> **RU:** Отдай этот файл агенту целиком. Ученик **#2 Suro**. Активная волна — **Wave 2 (весь Frontend)**. Backend уже в `dev`, его не трогать.  
+> **EN:** Hand this whole file to the agent. Student **#2**. Active wave: **Wave 2 frontend**. Do not edit the backend.  
+> **HY:** Ֆայլը տուր գործակալին ամբողջությամբ։ Աշակերտ **#2**։ Ակտիվը **Wave 2 frontend**-ն է։ Backend-ը չփոխել։
+
+**Контракт:** [task-wave2.md](../../task-wave2.md) · **Ошибки Wave 1:** [docs/fix.md](../fix.md) · **Git:** [CONTRIBUTING.md](../../CONTRIBUTING.md) · **Безопасность:** [SECURITY.md](../../SECURITY.md)
+
+Wave 1 (Django) **закрыта и уже в `dev`**. Повторно её не делать.
 
 ---
 
-## Русский (Подробный промпт для AI-агента)
+## Русский
 
-### 1. Кто ты и твоя роль в очереди
+### Роль
 
-Ты — AI-агент ученика **#2 Suro**, зона **`platform`**, ветка **`feat/suro-platform`**, волна **Wave 1 (День 1 · Backend JSON API)**.
-
-- **Очередь merge Wave 1:** `Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen`.
-- **После кого ты мержишься:** после **Lead** (ты **первый** среди разработчиков!). От чистоты твоей конфигурации и маршрутизации зависят все 6 следующих учеников.
-- **Базовая ветка PR:** `dev`. В `main` не пушить, `--force` не делать. Один PR = одна зона.
-
-### 2. Команды Git перед началом работы
+- **Ветка:** `feat/suro-platform` · **PR base:** `dev` · в `main` не пушить · `--force` запрещён.
+- **Очередь фазы A:** `Lead → Suro → Artush → Daniel → Karen → Svet → Hayk → Mariam`. Ты **первый** после Lead.
+- **Фаза B у тебя нет.** Поиск, карта, Gateway и HUD — чужие файлы.
+- **Wave 3 (deploy)** начинай **только после** сообщения Lead, что Wave 2 закрыта. Спека внизу, раньше её не коммить.
 
 ```bash
 git checkout dev
 git pull origin dev
-git checkout -b feat/suro-platform
-```
-*(Если ветка `feat/suro-platform` уже существует: `git checkout feat/suro-platform && git merge dev`.)*
-
-### 3. Карта репозитория (что уже есть в `dev`)
-
-- `backend/manage.py` — стандартный entrypoint с `DJANGO_SETTINGS_MODULE = 'config.settings'`.
-- `backend/requirements.txt` — `Django==5.1.4`, `gunicorn==23.0.0` (других пакетов не нужно и добавлять нельзя).
-- `backend/config/__init__.py`, `backend/config/wsgi.py`.
-- `backend/api/__init__.py`, `backend/api/apps.py` (`ApiConfig`, `name = 'api'`).
-- `backend/data/countries.json` — датасет Natural Earth (241 территория, ~3.96 МБ). **НЕ редактировать!**
-- Контракт волны: [task-wave1.md](../../task-wave1.md). Политика безопасности: [SECURITY.md](../../SECURITY.md).
-
-### 4. Границы файлов (строго!)
-
-**МОЖНО создавать/изменять ТОЛЬКО эти файлы:**
-1. `backend/config/settings.py`
-2. `backend/config/urls.py`
-3. `backend/api/urls.py`
-4. `backend/.env.example`
-5. Начальные 501-заглушки (чтобы `api/urls.py` импортировался без ошибок, а следующие ученики правили каждый свой файл без единого конфликта):
-   - `backend/api/views_health.py`
-   - `backend/api/views_countries.py`
-   - `backend/api/views_country_detail.py`
-   - `backend/api/views_regions.py`
-
-**НЕЛЬЗЯ:**
-- Писать бизнес-логику загрузчика (`data_loader.py`), валидатора (`validators.py`), поиска (`search.py`), регионов (`regions.py`) или реальную реализацию эндпоинтов — это зоны Artush, Mariam, Daniel и Hayk.
-- Создавать модели БД, миграции, подключать Django Admin, DRF или Postgres.
-- Трогать `backend/data/countries.json`, `backend/requirements.txt`, `README.md`, `TASK.md`, `SECURITY.md`, `docs/`.
-- Создавать `Dockerfile`, `nginx.conf`, `docker-compose.yml` (это зона Svet) или `tests.py` (это зона Karen).
-- Коммитить `.env` или `db.sqlite3`.
-
-### 5. Подробная пошаговая техническая спецификация
-
-#### Шаг 1. `backend/config/settings.py`
-Реализуй чистый, безопасный конфиг Django 5, соблюдая [SECURITY.md](../../SECURITY.md):
-- `BASE_DIR = Path(__file__).resolve().parent.parent`
-- `SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'atlas-local-dev-insecure-key-change-me')` — реальный prod-секрет в код не хардкодить!
-- `DEBUG = os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('1', 'true', 'yes')` — **по умолчанию строго `False`!**
-- `ALLOWED_HOSTS`: читать `os.environ.get('DJANGO_ALLOWED_HOSTS', '*')`, разбивать по запятой, убирать пробелы и пустые элементы; если список пуст — `['localhost', '127.0.0.1']`.
-- `INSTALLED_APPS = ['api.apps.ApiConfig']`
-- `MIDDLEWARE = ['django.middleware.security.SecurityMiddleware', 'django.middleware.common.CommonMiddleware']`
-- `ROOT_URLCONF = 'config.urls'`
-- `WSGI_APPLICATION = 'config.wsgi.application'`
-- `DATABASES`: оставить SQLite `{'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}` — это нужно для встроенного test runner Django (`python manage.py test`).
-- `TEMPLATES`: минимальная конфигурация `DjangoTemplates` с `DIRS: []`, `APP_DIRS: True`, `context_processors: []`.
-- `LANGUAGE_CODE = 'en-us'`, `TIME_ZONE = 'UTC'`, `USE_I18N = True`, `USE_TZ = True`, `STATIC_URL = 'static/'`, `DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'`.
-- `APPEND_SLASH = False` (необязательно, но безопасно — так как мы явно объявляем маршруты и со слешем, и без слеша).
-
-#### Шаг 2. `backend/.env.example`
-Создай файл-шаблон без реальных секретов:
-```dotenv
-# Copy to .env for local development (never commit .env)
-DJANGO_SECRET_KEY=replace-with-random-secret-key
-DJANGO_DEBUG=False
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+git checkout feat/suro-platform
+git merge origin/dev
 ```
 
-#### Шаг 3. `backend/config/urls.py`
-```python
-from django.urls import include, path
+Один PR = одна фаза. Сначала только фаза A.
 
-urlpatterns = [
-    path('api/', include('api.urls')),
-]
+### Фаза A — каркас Next.js 15 / React 19
+
+**Можно создать только:**
+
+1. `frontend/package.json`
+2. `frontend/next.config.js`
+3. `frontend/app/layout.jsx`
+4. `frontend/app/page.jsx`
+5. `frontend/app/globals.css`
+6. `frontend/lib/api.js`
+7. `frontend/Dockerfile`
+8. `frontend/.dockerignore`
+9. Пустая заглушка `frontend/components/AtlasApp.jsx` — чтобы `page.jsx` больше никто не менял.
+
+**Нельзя:** `backend/`, `nginx/`, `docker-compose.yml`, `atlasMap.js`, `atlasRenderer.js`, `geoUtils.js`, `GatewayOverlay.jsx`, логика внутри `AtlasApp` (только `return null`).
+
+#### 1. `frontend/package.json`
+
+```json
+{
+  "name": "atlas-web",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.1",
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
 ```
 
-#### Шаг 4. `backend/api/urls.py`
-Подключи ВСЕ 4 эндпоинта контракта Wave 1 (каждый — **и без завершающего слеша, и со слешем**, итого 8 `path(...)` записей):
-- `path('health', views_health.health, name='api-health-noslash')`
-- `path('health/', views_health.health, name='api-health')`
-- `path('countries', views_countries.country_list, name='api-countries-noslash')`
-- `path('countries/', views_countries.country_list, name='api-countries')`
-- `path('countries/<str:identifier>', views_country_detail.country_detail, name='api-country-detail-noslash')`
-- `path('countries/<str:identifier>/', views_country_detail.country_detail, name='api-country-detail')`
-- `path('regions', views_regions.region_list, name='api-regions-noslash')`
-- `path('regions/', views_regions.region_list, name='api-regions')`
+Другие пакеты не добавлять.
 
-**ВАЖНО:** После твоего PR файл `backend/api/urls.py` больше никто не редактирует! Убедись, что имена функций (`health`, `country_list`, `country_detail`, `region_list`) и имя параметра `<str:identifier>` точны до символа!
+#### 2. `frontend/next.config.js`
 
-#### Шаг 5. Четыре файла-заглушки (`views_*.py`)
-Создай 4 минимальных файла, чтобы `python manage.py check` и запуск сервера сразу работали:
-- `backend/api/views_health.py` → `def health(request): return JsonResponse({'error': 'Not implemented yet'}, status=501)`
-- `backend/api/views_countries.py` → `def country_list(request): return JsonResponse({'error': 'Not implemented yet'}, status=501)`
-- `backend/api/views_country_detail.py` → `def country_detail(request, identifier): return JsonResponse({'error': 'Not implemented yet'}, status=501)`
-- `backend/api/views_regions.py` → `def region_list(request): return JsonResponse({'error': 'Not implemented yet'}, status=501)`
+- `reactStrictMode: false`
+- `async rewrites()`: `/api/:path*` → `` `${process.env.BACKEND_URL || 'http://127.0.0.1:8000'}/api/:path*` ``
 
-### 6. Требования безопасности ([SECURITY.md](../../SECURITY.md))
+#### 3. `frontend/app/layout.jsx`
 
-- `DEBUG` по умолчанию строго `False`.
-- В `settings.py` включён `SecurityMiddleware`.
-- В `git diff` нет `.env`, `db.sqlite3` и реальных секретных ключей.
-- Нет `eval`, `exec`, `pickle`, `shell=True`.
+- импорт `./globals.css`
+- `export const metadata = { title: 'ATLAS — 2D World Atlas' }`
+- `<html lang="en">`
+- в `<head>`: `preconnect` на `https://fonts.googleapis.com` и `https://fonts.gstatic.com` (`crossOrigin="anonymous"` у gstatic)
+- Google Fonts stylesheet: **Inter** `300;400;500;600;700` и **Space Grotesk** `400;500;600;700`
+- `{children}` внутри `<body>`
 
-### 7. Команды самопроверки перед PR
+#### 4. `frontend/app/page.jsx` и заглушка AtlasApp
+
+`page.jsx`:
+
+```jsx
+'use client';
+
+import AtlasApp from '../components/AtlasApp';
+
+export default function Page() {
+  return <AtlasApp />;
+}
+```
+
+`frontend/components/AtlasApp.jsx`:
+
+```jsx
+'use client';
+
+export default function AtlasApp() {
+  return null;
+}
+```
+
+Mariam заменит тело `AtlasApp`. Ты этот файл после своего PR больше не трогаешь.
+
+#### 5. `frontend/app/globals.css`
+
+Токены:
+
+```css
+:root {
+  --bg-space: #03050c;
+  --glass-bg: rgba(8, 14, 30, 0.68);
+  --glass-border: rgba(120, 180, 255, 0.22);
+  --glass-border-strong: rgba(96, 210, 255, 0.45);
+  --text-primary: #f1f6ff;
+  --text-secondary: #98b0d4;
+  --accent: #38bdf8;
+  --accent-glow: rgba(56, 189, 248, 0.35);
+  --violet: #a78bfa;
+}
+```
+
+Обязательные правила:
+
+- reset: `*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }`
+- `html, body`: `width/height: 100%`, `overflow: hidden`, `background: var(--bg-space)`, `color: var(--text-primary)`, `font-family: 'Inter', system-ui, sans-serif`, `user-select: none`
+- `#app`: `position: relative; width: 100%; height: 100%; overflow: hidden`
+- `#scene-canvas`: `display: block; width: 100%; height: 100%; cursor: default; touch-action: none; transition: filter 0.8s ease`
+- `#app.is-gateway #scene-canvas { filter: saturate(0.82) brightness(0.76); }`
+- `#app.is-atlas #scene-canvas, #app:not(.is-gateway) #scene-canvas { cursor: grab; }`
+- `#scene-canvas.is-dragging { cursor: grabbing; }`
+- `#scene-canvas.is-country { cursor: pointer; }`
+- `.hud-hidden, .hud-hidden * { pointer-events: none !important; }`
+- `.hud-hidden { opacity: 0 !important; transform: translateY(10px); }`
+
+#### 6. `frontend/lib/api.js`
+
+Экспорт `async function fetchCountries(signal)`:
+
+1. `fetch('/api/countries', { signal })`
+2. если `!response.ok` — `throw new Error('Countries API failed')`
+3. `const countries = await response.json()`
+4. вернуть массив, у каждой страны добавить
+
+```js
+feature: {
+  type: 'Feature',
+  geometry: country.geometry,
+  properties: { name: country.name },
+}
+```
+
+Не мутировать объекты так, чтобы пропал `geometry` у исходника: собирай новый объект `{ ...country, feature }`.
+
+#### 7. Docker фронтенда
+
+`frontend/Dockerfile`:
+
+```dockerfile
+FROM node:22-alpine
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm install
+COPY . .
+RUN npm run build
+EXPOSE 3000
+CMD ["npm", "start"]
+```
+
+`frontend/.dockerignore`: `node_modules` и `.next`.
+
+### Безопасность
+
+- нет `dangerouslySetInnerHTML`, `eval`, `innerHTML`, секретов, `NEXT_PUBLIC_` с ключами
+- не коммитить `node_modules`, `.next`, `.env`
+
+### Самопроверка
 
 ```bash
-cd backend
-python manage.py check
-python -c "import os, django; os.environ['DJANGO_SETTINGS_MODULE']='config.settings'; django.setup(); from django.conf import settings; assert settings.DEBUG is False; from django.urls import resolve; assert resolve('/api/health').func.__name__=='health'; assert resolve('/api/health/').func.__name__=='health'; assert resolve('/api/countries').func.__name__=='country_list'; assert resolve('/api/countries/').func.__name__=='country_list'; assert resolve('/api/countries/AM').func.__name__=='country_detail'; assert resolve('/api/countries/AM/').func.__name__=='country_detail'; assert resolve('/api/regions').func.__name__=='region_list'; assert resolve('/api/regions/').func.__name__=='region_list'; print('ALL SURO CHECKS PASSED')"
-git status
+cd frontend
+npm install
+npm run build
 git diff --name-only origin/dev...HEAD
 ```
 
-### 8. Definition of Done (Ворота Lead)
+В diff только 9 файлов выше. `npm run build` зелёный.
 
-Lead не мержит PR, пока одновременно не выполнено всё:
-- `python manage.py check` завершается с `System check identified no issues (0 silenced)`.
-- `settings.DEBUG` равен `False` при отсутствии переменной `DJANGO_DEBUG`.
-- Все 8 маршрутов резолвятся на правильные функции в `views_health.py`, `views_countries.py`, `views_country_detail.py`, `views_regions.py`.
-- В `git diff` только 8 разрешённых файлов, нет бизнес-логики эндпоинтов, нет `.env` и нет правок `countries.json`.
+### Wave 3 — deploy (НЕ сейчас)
+
+Когда Lead закроет Wave 2, отдельный PR, только эти файлы:
+
+- `docker-compose.yml`: сервисы `backend` (`build: ./backend`), `frontend` (`build: ./frontend`), `nginx` (`image: nginx:1.27-alpine`, `ports: ["8080:80"]`, volume `./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro`, `depends_on: [backend, frontend]`)
+- `nginx/nginx.conf`: `gzip on`; `gzip_types application/json text/css application/javascript;`; заголовки `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`; `location /api/` → `http://backend:8000`; `location /` → `http://frontend:3000`
+- при необходимости одна строка импорта в `frontend/app/globals.css`, если стили HUD не подключены
+
+Ворота: `docker compose config` валиден, наружу только `8080:80`, `python manage.py test` и `npm run build` зелёные.
+
+### Коммит
+
+```bash
+git add <только-твои-файлы>
+git commit -m "feat(platform): scaffold Next.js atlas frontend"
+git push -u origin HEAD
+```
+
+PR: **base `dev`**.
 
 ---
 
-## English (AI Agent Prompt)
+## English
 
-You are the AI agent for student **#2 Suro**, zone **`platform`**, branch **`feat/suro-platform`**, **Wave 1 (Day 1)**. Merge base: `dev` (immediately after Lead; first code PR in queue `Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen`). Never push `main`.
+You are **#2 Suro**, branch `feat/suro-platform`, PR base `dev`. Wave 1 is done. **Phase A now:** Next.js 15 / React 19 shell only.
 
-- **Allowed files ONLY:** `backend/config/settings.py`, `backend/config/urls.py`, `backend/api/urls.py`, `backend/.env.example`, and the four minimal 501 stub files: `backend/api/views_health.py` (`health`), `backend/api/views_countries.py` (`country_list`), `backend/api/views_country_detail.py` (`country_detail(request, identifier)`), `backend/api/views_regions.py` (`region_list`).
-- **Forbidden:** real endpoint implementations, `data_loader.py`, `validators.py`, `search.py`, `regions.py`, `tests.py`, `Dockerfile`/`nginx.conf`, DB models/migrations, editing `countries.json` or `requirements.txt`.
-- **Requirements:**
-  1. `settings.py` reads `DJANGO_SECRET_KEY`, `DJANGO_DEBUG` (defaults strictly to `False`), and `DJANGO_ALLOWED_HOSTS` from `os.environ`; enables `SecurityMiddleware` + `CommonMiddleware`; installs `api.apps.ApiConfig`; keeps SQLite for Django's test runner.
-  2. `config/urls.py` mounts `path('api/', include('api.urls'))`.
-  3. `api/urls.py` registers all 4 endpoints both with and without trailing slashes (`health`, `countries`, `countries/<str:identifier>`, `regions` — 8 patterns total) pointing to the 4 stub views so later students never conflict on `urls.py`.
-  4. `backend/.env.example` documents env vars with non-secret placeholders only.
-- **Done when:** `python manage.py check` reports 0 issues, `settings.DEBUG is False` by default, all 8 routes resolve cleanly, and [SECURITY.md](../../SECURITY.md) passes.
+Allowed files: `frontend/package.json` (`atlas-web`, scripts `dev`/`build`/`start`, deps `d3-geo@^3.1.1`, `next@^15.1.0`, `react@^19`, `react-dom@^19`), `next.config.js` (`reactStrictMode: false`, rewrite `/api/:path*` to `BACKEND_URL` or `http://127.0.0.1:8000`), `app/layout.jsx` (tokens fonts Inter + Space Grotesk, title `ATLAS — 2D World Atlas`), `app/page.jsx` rendering `AtlasApp`, stub `components/AtlasApp.jsx` that `return null`, `app/globals.css` (9 CSS tokens and the canvas/HUD rules in the Russian section), `lib/api.js` `fetchCountries(signal)` adding a GeoJSON `feature`, `Dockerfile` (`node:22-alpine`) and `.dockerignore`.
+
+Do not touch `backend/`, nginx, compose, or map/HUD logic. Gate: `npm install && npm run build`. **Wave 3** (compose + nginx proxy to frontend and backend on port 8080) starts only after Lead closes Wave 2.
 
 ---
 
-## Հայերեն (AI գործակալի հրահանգ)
+## Հայերեն
 
-Դու աշակերտ **#2 Suro**-ի AI գործակալն ես, գոտին՝ **`platform`**, ճյուղը՝ **`feat/suro-platform`**, **Wave 1 (Օր 1)**։ PR-ի base-ը `dev` է (Lead-ից անմիջապես հետո, հերթի առաջին կոդը)։ `main` չpush անել։
+Դու **#2 Suro**-ն ես, ճյուղը՝ `feat/suro-platform`, PR-ի base-ը՝ `dev`։ Wave 1-ը փակ է։
 
-- **Թույլատրված ֆայլեր (ՄԻԱՅՆ սրանք).** `backend/config/settings.py`, `backend/config/urls.py`, `backend/api/urls.py`, `backend/.env.example`, և 4 մինիմալ 501 stub ֆայլ՝ `views_health.py` (`health`), `views_countries.py` (`country_list`), `views_country_detail.py` (`country_detail`), `views_regions.py` (`region_list`)։
-- **Արգելված է.** գրել endpoint-ների իրական լոգիկան, `data_loader.py`, `validators.py`, `search.py`, `regions.py`, `tests.py`, Docker/Nginx, ԲԴ մոդելներ, փոփոխել `countries.json`-ը կամ կոմիտ անել `.env`։
-- **Պահանջներ.** `DEBUG`-ը լռելյայն խիստ `False` է (`DJANGO_DEBUG`), `SecurityMiddleware`-ը միացված է, `api/urls.py`-ում միացված են բոլոր 4 հասցեները՝ և `/` նշանով, և առանց դրա (8 route)։
-- **Ավարտված է, երբ** `python manage.py check`-ը 0 սխալ ունի, `DEBUG`-ը `False` է, բոլոր 8 route-երը ճիշտ են resolve լինում, և [SECURITY.md](../../SECURITY.md)-ի ստուգացանկը անցած է։
+**Ֆազա A.** Միայն Next.js կմախքը՝ 9 ֆայլ (`package.json`, `next.config.js`, `layout.jsx`, `page.jsx`, `globals.css`, `api.js`, `Dockerfile`, `.dockerignore`, դատարկ `AtlasApp.jsx`)։ `npm run build`-ը պետք է կանաչ լինի։ Backend, nginx, քարտեզ և HUD չգրել։
+
+**Wave 3** (Docker Compose + Nginx `:8080`) սկսիր միայն այն ժամանակ, երբ Lead-ը փակի Wave 2-ը։

@@ -1,179 +1,122 @@
-# AI Agent Prompt — Wave 1 — #8 Svet (`infra`)
+# AI Agent Prompt — #8 Svet (`feat/svet-controls`)
 
-> **RU:** Скопируй и отдай этот файл своему AI-агенту целиком. Номер ученика: **8** (совпадает с [TASK.md](../../TASK.md) и [task-wave1.md](../../task-wave1.md)).  
-> **EN:** Hand this entire file to your AI coding agent. Student number: **8**.  
-> **HY:** Այս ֆայլն ամբողջությամբ տուր քո AI գործակալին։ Աշակերտի համարը՝ **8**։
+> **RU:** Отдай файл агенту целиком. Ученик **#8 Svet**. Волна **Wave 2**.  
+> **EN:** Student **#8**. Wave **2**.  
+> **HY:** Աշակերտ **#8**։ Wave **2**։
+
+**Контракт:** [task-wave2.md](../../task-wave2.md) · **Ошибки Wave 1:** [docs/fix.md](../fix.md)
+
+Nginx и Dockerfile backend уже в `dev` (Wave 1). В Wave 2 их не менять. Финальный прокси на фронт — Wave 3, только если Lead отдельно попросит (зона Suro).
 
 ---
 
-## Русский (Подробный промпт для AI-агента)
+## Русский
 
-### 1. Кто ты и твоя роль в очереди
+### Роль
 
-Ты — AI-агент ученика **#8 Svet**, зона **`infra`**, ветка **`feat/svet-controls`**, волна **Wave 1 (День 1 · Backend JSON API)**.
-
-- **Очередь merge Wave 1:** `Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen`.
-- **После кого ты мержишься:** после **#4 Hayk** (до #7 Karen). Дождись, пока Hayk окажется в `dev`, и влей свежий `dev` в свою ветку.
-- **Базовая ветка PR:** `dev`. В `main` не пушить, `--force` не делать.
-
-### 2. Команды Git перед началом работы
+- **Ветка:** `feat/svet-controls` · **base:** `dev`.
+- **Фаза A** после **Karen**: заменить stub, только `frontend/lib/atlasInteractions.js`.
+- **Фаза B** после **Karen (SelectedPanel)**: `frontend/components/ControlDock.jsx`, `ControlDock.css`, `frontend/lib/useAtlasHotkeys.js`.
+- Не переписывать `atlasRenderer.js`, `geoUtils.js`, `atlasMap.js`, `backend/`.
 
 ```bash
-git checkout dev
-git pull origin dev
-git checkout -b feat/svet-controls
-```
-*(Если ветка уже существует: `git checkout feat/svet-controls && git merge dev`.)*
-
-### 3. Карта репозитория (что уже лежит в `dev`)
-
-- В `dev` уже работает весь backend Django 5 (`backend/requirements.txt`, `backend/config/wsgi.py`, `backend/config/settings.py`, `backend/api/*`, `backend/data/countries.json`).
-- В `requirements.txt` уже установлен `gunicorn==23.0.0`.
-- Контракт волны: [task-wave1.md](../../task-wave1.md). Политика безопасности: [SECURITY.md](../../SECURITY.md).
-
-### 4. Границы файлов (строго!)
-
-**МОЖНО создавать/изменять ТОЛЬКО эти 4 файла:**
-1. `backend/Dockerfile`
-2. `backend/.dockerignore`
-3. `nginx/nginx.conf`
-4. `docker-compose.yml`
-
-**НЕЛЬЗЯ:**
-- Редактировать любые Python-файлы в `backend/api/` или `backend/config/`, `requirements.txt`, `countries.json`, `tests.py`.
-- Добавлять несуществующий в Wave 1 сервис `frontend` в `docker-compose.yml` (иначе `docker compose up` в День 1 упадёт из-за отсутствующей папки `./frontend`!).
-- Публиковать порт `8000` наружу в `docker-compose.yml` (наружу по [SECURITY.md](../../SECURITY.md) публикуется только Nginx `8080:80`).
-
-### 5. Подробная пошаговая техническая спецификация
-
-#### Файл 1: `backend/.dockerignore`
-Исключить мусор и секреты из Docker-контекста (требование [SECURITY.md](../../SECURITY.md)):
-```dockerignore
-__pycache__
-*.pyc
-*.pyo
-db.sqlite3
-.env
-.env.*
-venv
-.venv
+git checkout dev && git pull origin dev
+git checkout feat/svet-controls && git merge origin/dev
 ```
 
-#### Файл 2: `backend/Dockerfile`
-```dockerfile
-FROM python:3.12-slim
-WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-EXPOSE 8000
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2"]
+### Фаза A — `bindAtlasInteractions(atlas)`
+
+`export function bindAtlasInteractions(atlas)` вешает методы на экземпляр и слушатели на `atlas.canvas`. Возвращает `cleanup`.
+
+Методы:
+
+1. `atlas.cancelAnim()` — `cancelAnimationFrame(atlas.anim)`, `atlas.anim = 0`.
+2. `atlas.flyTo(scale, translate)` — анимация **760 ms**, easing `1 - Math.pow(1 - t, 3)`. На кадре: `projection.scale(scale)`, `projection.translate(translate)`, `landDirty = true`, `atlas.render()`. Хранить id кадра в `atlas.anim`.
+3. `atlas.zoomAt(x, y, factor)` — `cancelAnim()`. Новый scale клампить в `[baseScale * 0.9, baseScale * 22]`. Масштаб вокруг точки `(x, y)` (точка под курсором остаётся на месте). Затем `clampView()`, `landDirty = true`, `render()`.
+4. `atlas.zoomBy(factor)` — `zoomAt(atlas.width / 2, atlas.height / 2, factor)`.
+5. `atlas.reset()` — `flyTo(atlas.baseScale, atlas.baseTranslate)`.
+6. `atlas.focus(country)` — временно `fitExtent` с `pad = 78` по `country.feature`. Scale ограничить `[baseScale * 1.35, baseScale * 12]`. Центр по `[country.centroidLon, country.centroidLat]`. Вернуть проекцию к состоянию до fit и вызвать `flyTo(scale, translate)` в посчитанную цель. Не оставлять карту в промежуточном fit.
+
+Слушатели на `atlas.canvas`:
+
+- `wheel`, `{ passive: false }`. Если `!atlas.interactive` — выход. `preventDefault()`. `delta` из `deltaY`. Множитель `Math.exp(-delta * 0.00115)` передать в `zoomAt` в локальных координатах курсора.
+- `pointerdown`: только `event.button === 0`. `cancelAnim()`, режим `dragging`, запомнить точку и translate, класс `is-dragging` на canvas, `setPointerCapture`.
+- `pointermove`: если `dragging` — сдвинуть `projection.translate`, `clampView()`, `landDirty = true`, `render()`, копить `moved`. Иначе `pick`, обновить `atlas.hover`, класс `is-country` если страна есть, `render()` при смене страны, `atlas.onHover?.(hit, event.clientX, event.clientY)`.
+- `pointerup`: снять `dragging` и класс `is-dragging`. Если `moved < 6` — `armClick`: таймер **240 ms**. Первый клик → `select(country, false)`. Второй клик в окне таймера → `select(country, Boolean(country))` (фокус/зум).
+- `pointerleave`: если не `dragging` — `hover = null`, снять `is-country`, `render()`, `onHover?.(null, 0, 0)`.
+
+`cleanup()`: `cancelAnim()`, очистить `clickTimer`, снять все 5 слушателей.
+
+Коммит: `feat(controls): add map pan zoom and click gestures`.
+
+### Фаза B — док и хоткеи
+
+#### `ControlDock.jsx`
+
+Props: `{ hidden, onZoomIn, onZoomOut, onReset, onReturnGateway }`.
+
+```jsx
+<nav className={hidden ? 'hud-controls hud-hidden' : 'hud-controls'} aria-label="Atlas controls">
 ```
 
-#### Файл 3: `nginx/nginx.conf`
-Настроить reverse proxy на `backend:8000` с gzip и **обязательными заголовками безопасности** из [SECURITY.md](../../SECURITY.md):
-```nginx
-server {
-    listen 80;
-    server_name _;
+Кнопки `type="button"`:
 
-    server_tokens off;
+| Класс | title | Действие |
+| --- | --- | --- |
+| `ctrl-btn primary` | `Zoom in (+)` | `onZoomIn` — лупа с `+` |
+| `ctrl-btn` | `Zoom out (-)` | `onZoomOut` — лупа с `-` |
+| `ctrl-btn` | `Fit the whole world (R)` | `onReset` |
+| `ctrl-divider` |  | не кнопка |
+| `ctrl-btn galaxy-btn` | `Return to the Atlas gateway (G)` | `onReturnGateway` |
 
-    gzip on;
-    gzip_types application/json text/css application/javascript;
+Под nav:
 
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-
-    location /api/ {
-        proxy_pass http://backend:8000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    location / {
-        default_type application/json;
-        return 200 '{"service":"atlas-gateway","api":"/api/health/"}';
-    }
-}
-```
-*(Обрати внимание: `location /` временно отдаёт чистый JSON-ответ, чтобы в День 1 контейнер Nginx сразу запускался и отвечал без 502!)*
-
-#### Файл 4: `docker-compose.yml`
-```yaml
-services:
-  backend:
-    build: ./backend
-    environment:
-      DJANGO_DEBUG: "False"
-      DJANGO_ALLOWED_HOSTS: "*"
-    restart: unless-stopped
-
-  nginx:
-    image: nginx:1.27-alpine
-    ports:
-      - "8080:80"
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      - backend
-    restart: unless-stopped
+```jsx
+<div className={hidden ? 'gesture-tip hud-hidden' : 'gesture-tip'}>
+  Drag to pan · Scroll to zoom · Click a country · Double-click to frame it
+</div>
 ```
 
-### 6. Требования безопасности ([SECURITY.md](../../SECURITY.md))
+Иконки — inline SVG, без внешних картинок и без `dangerouslySetInnerHTML`.
 
-- `.env` и `db.sqlite3` исключены в `backend/.dockerignore`.
-- `DJANGO_DEBUG: "False"` задан явно, реальные секреты в `docker-compose.yml` не записаны.
-- Наружу открыт **только** порт `8080:80` (порт backend `8000` наружу не проброшен).
-- В `nginx/nginx.conf` есть `server_tokens off;` и все 3 заголовка: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`.
+CSS: док снизу по центру, `position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 20`; стекло `var(--glass-bg)` и рамка `var(--glass-border)`; `.ctrl-btn.primary` с акцентом `var(--accent)`; `.galaxy-btn` с фиолетовым `var(--violet)`.
 
-### 7. Команды самопроверки перед PR
+#### `useAtlasHotkeys.js`
 
-```bash
-# Если установлен Docker:
-docker compose config
+`export function useAtlasHotkeys({ phaseRef, onOpenGateway, onReturnGateway, onClearSelection, onBlurSearch, onZoomIn, onZoomOut, onReset })`.
 
-# Проверка файлов и заголовков безопасности:
-python -c "from pathlib import Path; n = Path('nginx/nginx.conf').read_text(encoding='utf-8'); assert 'gzip on;' in n; assert 'X-Content-Type-Options' in n; assert 'X-Frame-Options' in n; assert 'Referrer-Policy' in n; assert 'proxy_pass http://backend:8000;' in n; c = Path('docker-compose.yml').read_text(encoding='utf-8'); assert '8080:80' in c and '8000:8000' not in c; d = Path('backend/.dockerignore').read_text(encoding='utf-8'); assert '.env' in d and 'db.sqlite3' in d; print('ALL SVET CHECKS PASSED')"
+`useEffect` на `keydown`:
 
-git status
-git diff --name-only origin/dev...HEAD
-```
+- если цель — `HTMLInputElement` или `HTMLTextAreaElement`: обработать только `Escape` (`blur()` и `onBlurSearch()`), остальные клавиши не перехватывать
+- фаза `phaseRef.current === 'gateway'`: `Enter` или `g`/`G` → `onOpenGateway()`
+- фаза `'atlas'`: `g`/`G` → `onReturnGateway()`; `Escape` → `onClearSelection()`; `+` или `=` → `onZoomIn()`; `-` или `_` → `onZoomOut()`; `r`/`R` → `onReset()`
 
-### 8. Definition of Done (Ворота Lead)
+В cleanup снять слушатель с `window`.
 
-Lead не мержит PR, пока не выполнено всё:
-- Все 4 файла созданы и синтаксически валидны (`docker compose config` без ошибок).
-- В `nginx/nginx.conf` включены `gzip on`, `server_tokens off`, все 3 security headers и проксирование `/api/` → `backend:8000`.
-- В `docker-compose.yml` наружу открыт только `8080:80` и нет сломанной ссылки на несуществующий сервис.
-- В `git diff` ровно 4 файла, Python-файлы не тронуты.
+Коммит: `feat(controls): add control dock and keyboard shortcuts`.
+
+### Ворота
+
+- `npm run build`
+- `destroy()` снимает слушатели и RAF
+- буква, набранная в поиске, не вызывает `G`/`R`
 
 ---
 
-## English (AI Agent Prompt)
+## English
 
-You are the AI agent for student **#8 Svet**, zone **`infra`**, branch **`feat/svet-controls`**, **Wave 1 (Day 1)**. Wait until **#4 Hayk** is merged into `dev`, merge fresh `dev`, and open PR with `base: dev`. Never push `main`.
+**#8 Svet**, `feat/svet-controls`.
 
-- **Allowed files ONLY:** `backend/Dockerfile`, `backend/.dockerignore`, `nginx/nginx.conf`, `docker-compose.yml`.
-- **Forbidden:** editing any Python file, `requirements.txt`, `countries.json`, or `tests.py`; exposing port `8000` externally; referencing a non-existent `frontend` folder in Wave 1.
-- **Specifications:**
-  1. `backend/.dockerignore` excludes `__pycache__`, `*.pyc`, `db.sqlite3`, `.env`, `.env.*`, `venv`, `.venv`.
-  2. `backend/Dockerfile` uses `python:3.12-slim`, installs `requirements.txt`, exposes `8000`, runs `gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2`.
-  3. `nginx/nginx.conf` enables `server_tokens off`, `gzip on`, sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, proxies `/api/` to `http://backend:8000`, and serves a clean JSON stub on `/` for Day 1.
-  4. `docker-compose.yml` runs `backend` (`DJANGO_DEBUG: "False"`) and `nginx` (`nginx:1.27-alpine`, exposing only `8080:80`).
-- **Done when:** `docker compose config` validates cleanly, all 3 security headers are set, only `8080:80` is exposed, and [SECURITY.md](../../SECURITY.md) passes.
+**Phase A:** replace `frontend/lib/atlasInteractions.js`. `bindAtlasInteractions(atlas)` adds `cancelAnim`, `flyTo` (760ms cubic-out), `zoomAt` (scale clamp `0.9×`–`22×` base), `zoomBy`, `reset`, `focus` (pad 78, scale `1.35×`–`12×`). Canvas listeners: wheel (`passive: false`, `exp(-delta * 0.00115)`), pointer down/move/up/leave. Click vs double-click via a 240ms timer (`moved < 6`). Return a cleanup that removes all five listeners and the animation frame.
+
+**Phase B:** `ControlDock` (zoom in, zoom out, whole world, gateway) and `useAtlasHotkeys`. Ignore `g`/`r`/`+` while an input is focused; `Escape` blurs the search field.
 
 ---
 
-## Հայերեն (AI գործակալի հրահանգ)
+## Հայերեն
 
-Դու աշակերտ **#8 Svet**-ի AI գործակալն ես, գոտին՝ **`infra`**, ճյուղը՝ **`feat/svet-controls`**, **Wave 1 (Օր 1)**։ Սպասիր **#4 Hayk**-ի merge-ին `dev`, ձուլիր թարմ `dev`-ը և բացիր PR `base: dev`։
+**#8 Svet**, ճյուղ՝ `feat/svet-controls`։
 
-- **Թույլատրված ֆայլեր (ՄԻԱՅՆ 4 ֆայլ).** `backend/Dockerfile`, `backend/.dockerignore`, `nginx/nginx.conf`, `docker-compose.yml`։
-- **Արգելված է.** փոխել Python ֆայլեր, `countries.json` կամ `8000` պորտը բացել դրսից։
-- **Պահանջներ.** `backend/.dockerignore`-ում բացառել `.env`-ն ու `db.sqlite3`-ը, `backend/Dockerfile`-ը գործարկի `gunicorn`, `nginx/nginx.conf`-ում ավելացնել `gzip on`, `server_tokens off`, 3 անվտանգության header-ները և `/api/` պրոքսին `backend:8000`, իսկ `docker-compose.yml`-ում բացել միայն `8080:80`։
-- **Ավարտված է, երբ** `docker compose config`-ը անցնում է, բոլոր ստուգումները կանաչ են և diff-ում միայն քո 4 ֆայլն է։
+**Ֆազա A.** `atlasInteractions.js`՝ քաշել, անիվով զում, մեկ/կրկնակի սեղմում, `flyTo` 760մվ, `focus`։ `destroy`-ը պետք է հանի listener-ները։
+
+**Ֆազա B.** `ControlDock` (4 կոճակ) և `useAtlasHotkeys`։ Որոնման դաշտում `G`/`R` չպետք է աշխատեն որպես hotkey։ Backend և nginx չփոխել։
