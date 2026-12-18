@@ -8,7 +8,17 @@
 
 Wave 2 собирает **весь клиент ATLAS** на **Next.js 15 / React 19**: Canvas-карта (`FlatAtlas`, `d3-geo`), Gateway, поиск, tooltip, панель выбора, Control Dock, горячие клавиши, адаптив **≤780px**. Backend в `dev` **не ломаем** и не переписываем.
 
-Полные пошаговые промпты с точными CSS/JS значениями — у Lead в [docs/agents/01-lead.md](docs/agents/01-lead.md) (секции 4 и 5); агентам учеников отдаётся обновлённый файл `docs/agents/0N-....md` с пометкой **АКТИВНА WAVE 2**.
+Подробное задание каждого ученика (фаза A и фаза B, файлы, функции, ворота) лежит в его файле:
+
+- [#2 Suro](docs/agents/02-suro.md)
+- [#3 Artush](docs/agents/03-artush.md)
+- [#4 Hayk](docs/agents/04-hayk.md)
+- [#5 Mariam](docs/agents/05-mariam.md)
+- [#6 Daniel](docs/agents/06-daniel.md)
+- [#7 Karen](docs/agents/07-karen.md)
+- [#8 Svet](docs/agents/08-svet.md)
+
+Файл отдаётся AI-агенту целиком. Backend не менять.
 
 ### Очередь merge Wave 2 (два прохода, один волновой релиз)
 
