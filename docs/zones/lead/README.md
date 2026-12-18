@@ -18,7 +18,7 @@ Lead не пишет код фич за учеников. Вся работа Le
 
 | # | Имя | Ветка | Зона | После кого | PR | Статус |
 |---|-----|--------|------|------------|----|--------|
-| 1 | Lead | `feat/lead` | lead | — | — | в ревью |
+| 1 | Lead | `feat/lead` | lead | — | #10 | в dev |
 | 2 | Suro | `feat/suro-platform` | next-platform | Lead | — | не начато |
 | 3 | Artush | `feat/artush-data` | geo-utils | Suro | — | не начато |
 | 6 | Daniel | `feat/daniel-regions` | map-renderer | Artush | — | не начато |
@@ -29,6 +29,22 @@ Lead не пишет код фич за учеников. Вся работа Le
 
 **Фаза A:** `Lead → Suro → Artush → Daniel → Karen → Svet → Hayk → Mariam`  
 **Фаза B (отдельная доска после закрытия A):** `Artush → Mariam → Daniel → Karen → Svet → Hayk`
+
+### Как мержить учеников (Фаза A) — для преподавателя
+
+Lead уже в `dev` ([PR #10](https://github.com/Aramo03/Atlas-Project/pull/10), `8262391`). Backend не трогать. Ветки `origin/feat/*` сейчас содержат только коммиты **Wave 1** — они уже влиты. Ждать **новые** PR в `dev` после `git merge origin/dev` на ветке ученика.
+
+Порядок (base всегда `dev`, не `main`):
+
+1. **Suro** `feat/suro-platform` — только `frontend/package.json`, `next.config.js`, `app/layout.jsx`, `app/page.jsx`, `app/globals.css`, `lib/api.js`, `Dockerfile`, `.dockerignore`, stub `components/AtlasApp.jsx`. Ворота: `cd frontend && npm install && npm run build`.
+2. **Artush** `feat/artush-data` — только `frontend/lib/geoUtils.js`. Ворота: `npm run build`; `formatCoords(40.28, 44.93)` → `40.3° N, 44.9° E`.
+3. **Daniel** `feat/daniel-regions` — только `frontend/lib/atlasRenderer.js`. Ворота: `npm run build`.
+4. **Karen** `feat/karen-canvas` — `frontend/lib/atlasMap.js` + stub `atlasInteractions.js`. Ворота: `npm run build`.
+5. **Svet** `feat/svet-controls` — только `frontend/lib/atlasInteractions.js`. Ворота: `npm run build`.
+6. **Hayk** `feat/hayk-gateway` — `GatewayOverlay.jsx` + `.css`. Ворота: `npm run build`; кнопка `disabled`, пока карта не загружена.
+7. **Mariam** `feat/mariam-search` — только `frontend/components/AtlasApp.jsx` (ветка именно `feat/mariam-search`). Ворота: карта под Gateway, «Open the Gateway» открывает pan/zoom.
+
+Перед каждым merge: `git diff --name-only origin/dev...<ветка>` — только файлы зоны; чеклист [SECURITY.md](../../../SECURITY.md); участник из «После кого» уже `в dev`. После merge вписать номер PR и статус `в dev` в эту таблицу (следующий коммит на `feat/lead`).
 
 ---
 
@@ -95,13 +111,21 @@ Lead не пишет код фич за учеников. Вся работа Le
 
 ## English
 
-Student **1**, branch `feat/lead`. Do not write feature code for students. Merge PRs strictly in queue order into `dev` after checking each student's gates in [task-wave1.md](../../../task-wave1.md) and [SECURITY.md](../../../SECURITY.md).
+Student **1**, branch `feat/lead`. Wave 2 Phase A is open. Lead is **in dev** via [PR #10](https://github.com/Aramo03/Atlas-Project/pull/10). Next merge: **Suro** (`feat/suro-platform` → `dev`) after a new frontend commit. Contract: [task-wave2.md](../../../task-wave2.md).
 
-### Wave 1 Board (Day 1 · Backend JSON API)
+### Wave 2 Board (Phase A) — Lead row
+
+| # | Name | Branch | PR | Status |
+|---|------|--------|----|--------|
+| 1 | Lead | `feat/lead` | #10 | in dev |
+
+Full queue and merge steps are in the Russian section above. Wave 1 archive board:
+
+### Wave 1 Board (archived)
 
 | # | Name | Branch | Zone | After | PR | Status |
 |---|------|--------|------|-------|----|--------|
-| 1 | Lead | `feat/lead` | lead | — | — | in review |
+| 1 | Lead | `feat/lead` | lead | — | #3 | in dev |
 | 2 | Suro | `feat/suro-platform` | platform | Lead | — | not started |
 | 3 | Artush | `feat/artush-data` | data | Suro | — | not started |
 | 5 | Mariam | `feat/mariam-search` | countries-search | Artush | — | not started |
@@ -132,13 +156,13 @@ Status values: `not started`, `in review`, `in dev`. Do not close Wave 1 until a
 
 ## Հայերեն
 
-Աշակերտ **1**, ճյուղը՝ `feat/lead`։ Աշակերտների փոխարեն ֆիչերի կոդ չգրել։ PR-ները merge անել `dev` խիստ հերթով՝ ստուգելով [task-wave1.md](../../../task-wave1.md)-ի դռները և [SECURITY.md](../../../SECURITY.md)-ի պահանջները։
+Աշակերտ **1**, ճյուղը՝ `feat/lead`։ Wave 2-ի Ֆազա A-ն բաց է։ Lead-ը **dev-ում** է ([PR #10](https://github.com/Aramo03/Atlas-Project/pull/10))։ Հաջորդ merge-ը՝ **Suro** (`feat/suro-platform` → `dev`)։ Պայմանագիր՝ [task-wave2.md](../../../task-wave2.md)։
 
 ### Wave 1-ի տախտակ (Օր 1 · Backend JSON API)
 
 | # | Անուն | Ճյուղ | Գոտի | Ումից հետո | PR | Կարգավիճակ |
 |---|------|--------|------|------------|----|------------|
-| 1 | Lead | `feat/lead` | lead | — | — | գրախոսության մեջ |
+| 1 | Lead | `feat/lead` | lead | — | #3 | dev-ում |
 | 2 | Suro | `feat/suro-platform` | platform | Lead | — | չսկսված |
 | 3 | Artush | `feat/artush-data` | data | Suro | — | չսկսված |
 | 5 | Mariam | `feat/mariam-search` | countries-search | Artush | — | չսկսված |
