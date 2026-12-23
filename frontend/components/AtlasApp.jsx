@@ -65,27 +65,28 @@ export default function AtlasApp() {
 
     atlasRef.current = atlas;
 
-    atlas.onHover((country) => {
+    atlas.onHover = (hit) => {
       if (phaseRef.current !== 'atlas') {
         return;
       }
 
-      setHover(country || null);
+      const country = hit?.country ?? null;
+      setHover(country);
 
-      if (country) {
-        setCoords(formatCoords(country));
+      if (hit && Number.isFinite(hit.lat) && Number.isFinite(hit.lon)) {
+        setCoords(formatCoords(hit.lat, hit.lon));
       } else {
         setCoords('2D Atlas');
       }
-    });
+    };
 
-    atlas.onSelect((country) => {
+    atlas.onSelect = (country) => {
       if (phaseRef.current !== 'atlas') {
         return;
       }
 
       setSelected(country || null);
-    });
+    };
 
     const handleResize = () => {
       atlas.resize();
@@ -147,7 +148,7 @@ export default function AtlasApp() {
       setPhase('gateway');
 
       if (atlasRef.current) {
-        atlasRef.current.reset();
+        atlasRef.current.reset?.();
       }
     }, 40);
   }
