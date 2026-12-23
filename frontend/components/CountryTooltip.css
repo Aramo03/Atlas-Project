@@ -1,0 +1,69 @@
+.country-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  min-width: 228px;
+  max-width: 280px;
+  pointer-events: none;
+  z-index: 30;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.96);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.country-tooltip.visible {
+  opacity: 1;
+}
+
+.tooltip-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.tooltip-code {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.tooltip-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tooltip-region {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.tooltip-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tooltip-label {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.tooltip-value {
+  font-size: 12px;
+}
+
+.mono {
+  font-family: ui-monospace, monospace;
+}
+
+.tooltip-hint {
+  font-size: 11px;
+  opacity: 0.75;
+}
