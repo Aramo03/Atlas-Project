@@ -1,12 +1,12 @@
 # AI Agent Prompt — #2 Suro (`feat/suro-platform`)
 
-> **RU:** Отдай этот файл агенту целиком. Ученик **#2 Suro**. Активная волна — **Wave 2 (весь Frontend)**. Backend уже в `dev`, его не трогать.  
-> **EN:** Hand this whole file to the agent. Student **#2**. Active wave: **Wave 2 frontend**. Do not edit the backend.  
-> **HY:** Ֆայլը տուր գործակալին ամբողջությամբ։ Աշակերտ **#2**։ Ակտիվը **Wave 2 frontend**-ն է։ Backend-ը չփոխել։
+> **RU:** Отдай этот файл агенту целиком. Ученик **#2 Suro**. Активная волна — **Wave 3 (Deploy)**. Backend API не переписывать.  
+> **EN:** Hand this whole file to the agent. Student **#2**. Active wave: **Wave 3 deploy**. Do not rewrite the backend API.  
+> **HY:** Ֆայլը տուր գործակալին ամբողջությամբ։ Աշակերտ **#2**։ Ակտիվը **Wave 3 deploy**-ն է։ Backend API-ն չվերագրել։
 
-**Контракт:** [task-wave2.md](../../task-wave2.md) · **Ошибки Wave 1:** [docs/fix.md](../fix.md) · **Git:** [CONTRIBUTING.md](../../CONTRIBUTING.md) · **Безопасность:** [SECURITY.md](../../SECURITY.md)
+**Контракт:** [task-wave3.md](../../task-wave3.md) · **Frontend (закрыт):** [task-wave2.md](../../task-wave2.md) · **Ошибки Wave 1:** [docs/fix.md](../fix.md) · **Git:** [CONTRIBUTING.md](../../CONTRIBUTING.md) · **Безопасность:** [SECURITY.md](../../SECURITY.md)
 
-Wave 1 (Django) **закрыта и уже в `dev`**. Повторно её не делать.
+Wave 1 (Django) и Wave 2 (Next.js каркас) **закрыты и уже в `dev`**. Повторно их не делать.
 
 ---
 
@@ -15,9 +15,8 @@ Wave 1 (Django) **закрыта и уже в `dev`**. Повторно её н�
 ### Роль
 
 - **Ветка:** `feat/suro-platform` · **PR base:** `dev` · в `main` не пушить · `--force` запрещён.
-- **Очередь фазы A:** `Lead → Suro → Artush → Daniel → Karen → Svet → Hayk → Mariam`. Ты **первый** после Lead.
-- **Фаза B у тебя нет.** Поиск, карта, Gateway и HUD — чужие файлы.
-- **Wave 3 (deploy)** начинай **только после** сообщения Lead, что Wave 2 закрыта. Спека внизу, раньше её не коммить.
+- **Очередь Wave 3:** `Lead → Suro → Karen → Lead (закрытие)`. Ты **первый** после Lead.
+- Новых фич UI нет. Только production Docker Compose + Nginx на порту **8080**.
 
 ```bash
 git checkout dev
@@ -26,186 +25,47 @@ git checkout feat/suro-platform
 git merge origin/dev
 ```
 
-Один PR = одна фаза. Сначала только фаза A.
+### Wave 3 — prod infra
 
-### Фаза A — каркас Next.js 15 / React 19
+**Можно менять только:**
 
-**Можно создать только:**
+1. `docker-compose.yml`
+2. `nginx/nginx.conf`
+3. `frontend/app/globals.css` — только если модульные CSS HUD не подключены в компонентах
 
-1. `frontend/package.json`
-2. `frontend/next.config.js`
-3. `frontend/app/layout.jsx`
-4. `frontend/app/page.jsx`
-5. `frontend/app/globals.css`
-6. `frontend/lib/api.js`
-7. `frontend/Dockerfile`
-8. `frontend/.dockerignore`
-9. Пустая заглушка `frontend/components/AtlasApp.jsx` — чтобы `page.jsx` больше никто не менял.
+**Нельзя:** `backend/` Python, `countries.json`, карта, Gateway, HUD-логика, `AtlasApp.jsx`.
 
-**Нельзя:** `backend/`, `nginx/`, `docker-compose.yml`, `atlasMap.js`, `atlasRenderer.js`, `geoUtils.js`, `GatewayOverlay.jsx`, логика внутри `AtlasApp` (только `return null`).
+#### `docker-compose.yml`
 
-#### 1. `frontend/package.json`
+Сервисы:
 
-```json
-{
-  "name": "atlas-web",
-  "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
-  },
-  "dependencies": {
-    "d3-geo": "^3.1.1",
-    "next": "^15.1.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
-  }
-}
-```
+- `backend`: `build: ./backend`
+- `frontend`: `build: ./frontend`, `BACKEND_URL=http://backend:8000`
+- `nginx`: `image: nginx:1.27-alpine`, `ports: ["8080:80"]`, volume `./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro`, `depends_on: [backend, frontend]`
 
-Другие пакеты не добавлять.
+Наружу публикуется **только** `8080:80`. Порты backend/frontend наружу не открывать.
 
-#### 2. `frontend/next.config.js`
+#### `nginx/nginx.conf`
 
-- `reactStrictMode: false`
-- `async rewrites()`: `/api/:path*` → `` `${process.env.BACKEND_URL || 'http://127.0.0.1:8000'}/api/:path*` ``
+- `gzip on`
+- `gzip_types application/json text/css application/javascript;`
+- заголовки: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`
+- `location /api/` → `http://backend:8000`
+- `location /` → `http://frontend:3000`
 
-#### 3. `frontend/app/layout.jsx`
+JSON-заглушка Wave 1 на `/` больше не нужна: корень отдаёт UI.
 
-- импорт `./globals.css`
-- `export const metadata = { title: 'ATLAS — 2D World Atlas' }`
-- `<html lang="en">`
-- в `<head>`: `preconnect` на `https://fonts.googleapis.com` и `https://fonts.gstatic.com` (`crossOrigin="anonymous"` у gstatic)
-- Google Fonts stylesheet: **Inter** `300;400;500;600;700` и **Space Grotesk** `400;500;600;700`
-- `{children}` внутри `<body>`
-
-#### 4. `frontend/app/page.jsx` и заглушка AtlasApp
-
-`page.jsx`:
-
-```jsx
-'use client';
-
-import AtlasApp from '../components/AtlasApp';
-
-export default function Page() {
-  return <AtlasApp />;
-}
-```
-
-`frontend/components/AtlasApp.jsx`:
-
-```jsx
-'use client';
-
-export default function AtlasApp() {
-  return null;
-}
-```
-
-Mariam заменит тело `AtlasApp`. Ты этот файл после своего PR больше не трогаешь.
-
-#### 5. `frontend/app/globals.css`
-
-Токены:
-
-```css
-:root {
-  --bg-space: #03050c;
-  --glass-bg: rgba(8, 14, 30, 0.68);
-  --glass-border: rgba(120, 180, 255, 0.22);
-  --glass-border-strong: rgba(96, 210, 255, 0.45);
-  --text-primary: #f1f6ff;
-  --text-secondary: #98b0d4;
-  --accent: #38bdf8;
-  --accent-glow: rgba(56, 189, 248, 0.35);
-  --violet: #a78bfa;
-}
-```
-
-Обязательные правила:
-
-- reset: `*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }`
-- `html, body`: `width/height: 100%`, `overflow: hidden`, `background: var(--bg-space)`, `color: var(--text-primary)`, `font-family: 'Inter', system-ui, sans-serif`, `user-select: none`
-- `#app`: `position: relative; width: 100%; height: 100%; overflow: hidden`
-- `#scene-canvas`: `display: block; width: 100%; height: 100%; cursor: default; touch-action: none; transition: filter 0.8s ease`
-- `#app.is-gateway #scene-canvas { filter: saturate(0.82) brightness(0.76); }`
-- `#app.is-atlas #scene-canvas, #app:not(.is-gateway) #scene-canvas { cursor: grab; }`
-- `#scene-canvas.is-dragging { cursor: grabbing; }`
-- `#scene-canvas.is-country { cursor: pointer; }`
-- `.hud-hidden, .hud-hidden * { pointer-events: none !important; }`
-- `.hud-hidden { opacity: 0 !important; transform: translateY(10px); }`
-
-#### 6. `frontend/lib/api.js`
-
-Экспорт `async function fetchCountries(signal)`:
-
-1. `fetch('/api/countries', { signal })`
-2. если `!response.ok` — `throw new Error('Countries API failed')`
-3. `const countries = await response.json()`
-4. вернуть массив, у каждой страны добавить
-
-```js
-feature: {
-  type: 'Feature',
-  geometry: country.geometry,
-  properties: { name: country.name },
-}
-```
-
-Не мутировать объекты так, чтобы пропал `geometry` у исходника: собирай новый объект `{ ...country, feature }`.
-
-#### 7. Docker фронтенда
-
-`frontend/Dockerfile`:
-
-```dockerfile
-FROM node:22-alpine
-WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm install
-COPY . .
-RUN npm run build
-EXPOSE 3000
-CMD ["npm", "start"]
-```
-
-`frontend/.dockerignore`: `node_modules` и `.next`.
-
-### Безопасность
-
-- нет `dangerouslySetInnerHTML`, `eval`, `innerHTML`, секретов, `NEXT_PUBLIC_` с ключами
-- не коммитить `node_modules`, `.next`, `.env`
-
-### Самопроверка
+### Ворота
 
 ```bash
-cd frontend
-npm install
-npm run build
-git diff --name-only origin/dev...HEAD
+docker compose config
+cd frontend && npm run build
+cd backend && python manage.py test
 ```
 
-В diff только 9 файлов выше. `npm run build` зелёный.
+При наличии Docker: `docker compose up --build -d`, затем `http://localhost:8080/` (UI) и `http://localhost:8080/api/health/` (`241` territories).
 
-### Wave 3 — deploy (НЕ сейчас)
-
-Когда Lead закроет Wave 2, отдельный PR, только эти файлы:
-
-- `docker-compose.yml`: сервисы `backend` (`build: ./backend`), `frontend` (`build: ./frontend`), `nginx` (`image: nginx:1.27-alpine`, `ports: ["8080:80"]`, volume `./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro`, `depends_on: [backend, frontend]`)
-- `nginx/nginx.conf`: `gzip on`; `gzip_types application/json text/css application/javascript;`; заголовки `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`; `location /api/` → `http://backend:8000`; `location /` → `http://frontend:3000`
-- при необходимости одна строка импорта в `frontend/app/globals.css`, если стили HUD не подключены
-
-Ворота: `docker compose config` валиден, наружу только `8080:80`, `python manage.py test` и `npm run build` зелёные.
-
-### Коммит
-
-```bash
-git add <только-твои-файлы>
-git commit -m "feat(platform): scaffold Next.js atlas frontend"
-git push -u origin HEAD
-```
+Коммит: `feat(platform): proxy frontend and api through nginx on 8080`.
 
 PR: **base `dev`**.
 
@@ -213,18 +73,22 @@ PR: **base `dev`**.
 
 ## English
 
-You are **#2 Suro**, branch `feat/suro-platform`, PR base `dev`. Wave 1 is done. **Phase A now:** Next.js 15 / React 19 shell only.
+You are **#2 Suro**, branch `feat/suro-platform`, PR base `dev`. Wave 1 and Wave 2 are done. **Wave 3 now:** production Compose + Nginx on port 8080.
 
-Allowed files: `frontend/package.json` (`atlas-web`, scripts `dev`/`build`/`start`, deps `d3-geo@^3.1.1`, `next@^15.1.0`, `react@^19`, `react-dom@^19`), `next.config.js` (`reactStrictMode: false`, rewrite `/api/:path*` to `BACKEND_URL` or `http://127.0.0.1:8000`), `app/layout.jsx` (tokens fonts Inter + Space Grotesk, title `ATLAS — 2D World Atlas`), `app/page.jsx` rendering `AtlasApp`, stub `components/AtlasApp.jsx` that `return null`, `app/globals.css` (9 CSS tokens and the canvas/HUD rules in the Russian section), `lib/api.js` `fetchCountries(signal)` adding a GeoJSON `feature`, `Dockerfile` (`node:22-alpine`) and `.dockerignore`.
+Allowed files: `docker-compose.yml` (`backend`, `frontend`, `nginx` with only `8080:80` published), `nginx/nginx.conf` (`/api/` → `backend:8000`, `/` → `frontend:3000`, gzip and the three security headers), and `frontend/app/globals.css` only if HUD CSS is not already imported by components.
 
-Do not touch `backend/`, nginx, compose, or map/HUD logic. Gate: `npm install && npm run build`. **Wave 3** (compose + nginx proxy to frontend and backend on port 8080) starts only after Lead closes Wave 2.
+Do not rewrite the API or the map. Gate: `docker compose config`, `npm run build`, `python manage.py test`. Smoke: `http://localhost:8080/` and `/api/health/`.
 
 ---
 
 ## Հայերեն
 
-Դու **#2 Suro**-ն ես, ճյուղը՝ `feat/suro-platform`, PR-ի base-ը՝ `dev`։ Wave 1-ը փակ է։
+Դու **#2 Suro**-ն ես, ճյուղը՝ `feat/suro-platform`, PR-ի base-ը՝ `dev`։ Wave 1-ը և Wave 2-ը փակ են։
 
-**Ֆազա A.** Միայն Next.js կմախքը՝ 9 ֆայլ (`package.json`, `next.config.js`, `layout.jsx`, `page.jsx`, `globals.css`, `api.js`, `Dockerfile`, `.dockerignore`, դատարկ `AtlasApp.jsx`)։ `npm run build`-ը պետք է կանաչ լինի։ Backend, nginx, քարտեզ և HUD չգրել։
+**Wave 3.** Միայն `docker-compose.yml` և `nginx/nginx.conf`. `/api/` → backend, `/` → frontend, դրսից միայն `8080:80`։ UI-ն ու քարտեզը չփոխել։
 
-**Wave 3** (Docker Compose + Nginx `:8080`) սկսիր միայն այն ժամանակ, երբ Lead-ը փակի Wave 2-ը։
+---
+
+## Архив — Wave 2 (закрыта)
+
+Фаза A: каркас Next.js (`package.json`, `layout`, `api.js`, Dockerfile фронта). Спека: [task-wave2.md](../../task-wave2.md).

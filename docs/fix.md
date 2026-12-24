@@ -1,22 +1,29 @@
-# ATLAS — Wave 1: разбор ошибок и дисциплина (fix list)
+# ATLAS — разбор ошибок и дисциплина (fix list)
 
 **RU** · **EN** · **HY**
 
 Статус backend на `dev` после финальной проверки Lead: **`python manage.py check`** и **`python manage.py test`** — зелёные (23 теста), **`docker compose config`** — валиден.
 
-Этот файл — **личный чеклист** для каждого участника: что было не так в Wave 1, что уже исправлено Lead, и что важно не повторять в **Wave 2 (весь Frontend)** и **Wave 3 (Deploy + мелкие правки)**.
+Этот файл — **личный чеклист** для каждого участника: что было не так в Wave 1 и Wave 2, что уже исправлено Lead, и что важно не повторять в **Wave 3 (Deploy + мелкие правки)**.
 
 ---
 
 ## Русский
 
-### Общие правила на Wave 2 / Wave 3
+### Общие правила на Wave 3
 
-- **Backend в `dev` заморожен** (кроме багфиксов по согласованию с Lead). Новый код — только `frontend/`.
+- **Backend в `dev` заморожен** (кроме багфиксов по согласованию с Lead). Wave 3 меняет только deploy-файлы Suro.
 - Ветки **строго** как в [CONTRIBUTING.md](../CONTRIBUTING.md) (`feat/mariam-search`, не `feat/mariam-countries_search`).
 - Заглушку в своём файле **заменять**, а не дописывать вторую функцию с тем же именем ниже.
 - Перед PR: `git merge origin/dev`, `git diff --name-only origin/dev...HEAD` — только твои файлы.
 - Коммиты: `feat(<зона>): <краткое описание на английском>`.
+
+### Wave 2 — что нельзя повторять
+
+- После merge в файле не оставлять две версии компонента (`AtlasApp.jsx`, `GatewayOverlay.jsx`, `GatewayOverlay.css`).
+- Контрактные файлы фазы B должны попасть в `dev`: `searchCountries.js`, `tooltipPosition.js`.
+- Mariam: только ветка `feat/mariam-search`.
+- Hayk / чужие коммиты: не `task wave 2` и не `Fox/gateway`.
 
 ### По участникам (Wave 1)
 
@@ -40,12 +47,13 @@
 
 ## English
 
-### Wave 2 / Wave 3 reminders
+### Wave 3 reminders
 
-- **Backend on `dev` is frozen** (bugfixes only with Lead). New work lives under `frontend/`.
+- **Backend on `dev` is frozen** (bugfixes only with Lead). Wave 3 changes deploy files only.
 - Use canonical branch names from [CONTRIBUTING.md](../CONTRIBUTING.md).
 - **Replace** stubs in your zone file — do not append a second function with the same name.
 - Before every PR: merge `origin/dev` and verify file boundaries.
+- Wave 2 leftover: do not leave two implementations in one file; `searchCountries.js` and `tooltipPosition.js` must exist on `dev`.
 
 ### Per student (Wave 1)
 
@@ -66,11 +74,12 @@ Lead hotfix in this PR: cleaned **`backend/api/views_regions.py`**.
 
 ## Հայերեն
 
-### Wave 2 / Wave 3 հիշեցում
+### Wave 3 հիշեցում
 
-- **`dev`-ում backend-ը փակված է** (բགֆիքսեր միայն Lead-ի համաձայնությամբ)։ Նոր կոդը՝ `frontend/`։
+- **`dev`-ում backend-ը փակված է** (բագֆիքսեր միայն Lead-ի համաձայնությամբ)։ Wave 3-ը փոխում է միայն deploy ֆայլերը։
 - Ճյուղի անունները՝ միայն [CONTRIBUTING.md](../CONTRIBUTING.md)-ի պես։
 - Stub-ը **փոխարինիր**, նույն անունով երկրորդ ֆունկցիա մի ավելացնիր նույն ֆայլի ներքևում։
+- Wave 2-ից հետո ֆայլում երկու իրականացում մի թող. `searchCountries.js` և `tooltipPosition.js` պետք է լինեն `dev`-ում։
 
 ### Յուրաքանչյուր աշակերտ (Wave 1)
 

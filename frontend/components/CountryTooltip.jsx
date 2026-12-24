@@ -1,6 +1,7 @@
 'use client';
 
-import { computeTooltipStyle, formatCoords } from '../lib/geoUtils';
+import { formatCoords } from '../lib/geoUtils';
+import { computeTooltipStyle } from '../lib/tooltipPosition';
 import './CountryTooltip.css';
 
 export default function CountryTooltip({ hover }) {

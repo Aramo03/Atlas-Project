@@ -6,9 +6,9 @@
 
 Ученики работают **только в своей ветке `feat/...`**. В `main` не пушат и не мержат. Единственная ветка, в которую открываются Pull Request — `dev`.
 
-Текущее задание — [task-wave1.md](task-wave1.md). Короткий список — [TASK.md](TASK.md). Доска Lead — [docs/zones/lead/README.md](docs/zones/lead/README.md). Безопасность — [SECURITY.md](SECURITY.md).
+Текущее задание — [task-wave3.md](task-wave3.md). Короткий список — [TASK.md](TASK.md). Доска Lead — [docs/zones/lead/README.md](docs/zones/lead/README.md). Безопасность — [SECURITY.md](SECURITY.md).
 
-Очередь merge Wave 1: **Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen**.
+Очередь merge Wave 3: **Lead → Suro → Karen → Lead (закрытие)**. Wave 1 и Wave 2 закрыты.
 
 Номер ученика один и тот же в [TASK.md](TASK.md), в заголовках [task-wave1.md](task-wave1.md), на доске Lead и в имени файла `docs/agents/`. Ветки не переименовывать.
 
@@ -73,9 +73,9 @@ git push -u origin HEAD
 
 Students work **only on their own `feat/...` branch**. Do not push or merge into `main`. Every pull request targets `dev`.
 
-Current task: [task-wave1.md](task-wave1.md). Short list: [TASK.md](TASK.md). Lead board: [docs/zones/lead/README.md](docs/zones/lead/README.md). Security rules: [SECURITY.md](SECURITY.md).
+Current task: [task-wave3.md](task-wave3.md). Short list: [TASK.md](TASK.md). Lead board: [docs/zones/lead/README.md](docs/zones/lead/README.md). Security rules: [SECURITY.md](SECURITY.md).
 
-Wave 1 merge queue: **Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen**.
+Wave 3 merge queue: **Lead → Suro → Karen → Lead (closure)**. Wave 1 and Wave 2 are closed.
 
 Branch names stay fixed across the project: `feat/lead`, `feat/suro-platform`, `feat/artush-data`, `feat/hayk-gateway`, `feat/mariam-search`, `feat/daniel-regions`, `feat/karen-canvas`, `feat/svet-controls`.
 
@@ -99,9 +99,9 @@ Before opening a pull request:
 
 Աշակերտներն աշխատում են **միայն իրենց `feat/...` ճյուղում**։ `main` չենք push անում և չենք merge անում։ Բոլոր Pull Request-ների **base-ը `dev` է**։
 
-Ընթացիկ առաջադրանք՝ [task-wave1.md](task-wave1.md)։ Կարճ ցանկ՝ [TASK.md](TASK.md)։ Lead-ի տախտակ՝ [docs/zones/lead/README.md](docs/zones/lead/README.md)։ Անվտանգություն՝ [SECURITY.md](SECURITY.md)։
+Ընթացիկ առաջադրանք՝ [task-wave3.md](task-wave3.md)։ Կարճ ցանկ՝ [TASK.md](TASK.md)։ Lead-ի տախտակ՝ [docs/zones/lead/README.md](docs/zones/lead/README.md)։ Անվտանգություն՝ [SECURITY.md](SECURITY.md)։
 
-Wave 1-ի merge-ի հերթը՝ **Lead → Suro → Artush → Mariam → Daniel → Hayk → Svet → Karen**։
+Wave 3-ի merge-ի հերթը՝ **Lead → Suro → Karen → Lead (փակում)**։ Wave 1-ը և Wave 2-ը փակված են։
 
 Ճյուղերի անունները չեն փոխվում՝ `feat/lead`, `feat/suro-platform`, `feat/artush-data`, `feat/hayk-gateway`, `feat/mariam-search`, `feat/daniel-regions`, `feat/karen-canvas`, `feat/svet-controls`։
 

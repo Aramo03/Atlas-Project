@@ -13,11 +13,13 @@
     display: none !important;
   }
 
-  .selected-panel {
+  #app .selected-panel {
     top: 128px;
     right: 12px;
     bottom: auto;
     left: 12px;
+    height: auto;
+    max-width: none;
   }
 
   .hud-controls {
