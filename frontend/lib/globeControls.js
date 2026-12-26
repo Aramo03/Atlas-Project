@@ -10,9 +10,10 @@ export function bindCover({ canvas, target, atlas, view, phase, notify }) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const opening = phase === 'opening';
   const interactive = phase === 'gateway';
-  const start = performance.now();
   let frame, swing, grip, hover;
   let intro = interactive && view.fresh && !reduced.matches;
+  if (intro) stage.prepareIntro();
+  const start = performance.now();
   let pending = null;
   let reported = view.lon;
   const canPause = () => canvas.parentElement.querySelector('.spin-toggle')?.getClientRects().length;
