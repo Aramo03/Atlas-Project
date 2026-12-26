@@ -1,45 +1,42 @@
+// Printing inks grouped by the region labels returned by the API.
 export const PALETTES = {
-  europe: ['#3c6e96', '#4e82aa', '#345e82', '#5d90b6', '#2d5474'],
-  africa: ['#b08948', '#c4a15a', '#8f6d38', '#d0b06a', '#9a7840'],
-  asia: ['#2f7a68', '#3d917c', '#246456', '#4aa08a', '#1d564a'],
-  america: ['#3e7d55', '#4f9468', '#326848', '#62a67a', '#2a5a3e'],
-  oceania: ['#3a7598', '#4b88ab', '#2e6284', '#5c9abc', '#275672'],
-  polar: ['#8ea8ba', '#a3b9c8', '#7b96aa', '#b7c8d4'],
+  europe: ['#f3c66e', '#efd79d', '#efb961', '#f8e0ae', '#ebb073'],
+  africa: ['#efb999', '#f1cfad', '#f3a782', '#f5c196', '#edaa86'],
+  asia: ['#a3c8af', '#c1d9b8', '#99c4b8', '#b1d2af', '#cdd8a4'],
+  north: ['#e0afac', '#f2c3ac', '#efbaa1', '#f2ceba', '#e5ae91'],
+  south: ['#e9cf8a', '#eee1a4', '#e9c076', '#efd997', '#edc789'],
+  islands: ['#b4c5db', '#c2c8df', '#b0c7cc', '#c6d3e4', '#a7c4d1'],
+  polar: ['#e6e7dd', '#d4dfdc'],
 };
 
 export function paletteFor(region) {
-  const value = String(region || '').toLowerCase();
-
-  if (['europe', 'mediterranean', 'caucasus'].some((name) => value.includes(name))) {
-    return PALETTES.europe;
-  }
-  if (value.includes('africa')) return PALETTES.africa;
-  if (['america', 'caribbean'].some((name) => value.includes(name))) {
-    return PALETTES.america;
-  }
-  if (['oceania', 'pacific', 'atlantic'].some((name) => value.includes(name))) {
-    return PALETTES.oceania;
-  }
-  if (['antarctica', 'arctic'].some((name) => value.includes(name))) {
-    return PALETTES.polar;
-  }
-
+  if (/Arctic|Antarctica/.test(region)) return PALETTES.polar;
+  if (/Western Asia|Middle East|North Asia/.test(region)) return PALETTES.asia;
+  if (/Europe|Mediterranean|Caucasus/.test(region)) return PALETTES.europe;
+  if (/Africa/.test(region)) return PALETTES.africa;
+  if (/South America/.test(region)) return PALETTES.south;
+  if (/America|Caribbean/.test(region)) return PALETTES.north;
+  if (/Oceania|Pacific|Atlantic/.test(region)) return PALETTES.islands;
   return PALETTES.asia;
 }
 
-export function inBox(lon, lat, box) {
-  const [[x0, y0], [x1, y1]] = box;
+export function inBox(lon, lat, [[x0, y0], [x1, y1]]) {
   if (lat < y0 || lat > y1) return false;
-  if (x0 <= x1) return lon >= x0 && lon <= x1;
-  return lon >= x0 || lon <= x1;
+  return x0 <= x1 ? lon >= x0 && lon <= x1 : lon >= x0 || lon <= x1;
 }
 
 export function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+export function longitude(value, digits = 0) {
+  return Math.abs(value).toFixed(digits) + '°' + (value < 0 ? 'W' : value > 0 ? 'E' : '');
+}
+
 export function formatCoords(lat, lon) {
-  const ns = lat >= 0 ? 'N' : 'S';
-  const ew = lon >= 0 ? 'E' : 'W';
-  return `${Math.abs(lat).toFixed(1)}° ${ns}, ${Math.abs(lon).toFixed(1)}° ${ew}`;
+  return Math.abs(lat).toFixed(1) + '°' + (lat < 0 ? 'S' : 'N') + '  ' + longitude(lon, 1);
+}
+
+export function capitalOf(country) {
+  return country.capital === 'Territory' ? '' : country.capital;
 }

@@ -1,0 +1,52 @@
+.meridian-index { display: none; }
+@media (max-aspect-ratio: 4/5) and (min-height: 660px) {
+  #app[data-overview="true"] .meridian-index { display: contents; }
+  .sheet-title, .along {
+    position: absolute;
+    inset-inline: 6vw;
+    animation: appear .35s var(--ease);
+  }
+  .sheet-title {
+    top: 72px;
+    height: calc(50% - 26vw - 86px);
+    display: grid;
+    text-align: center;
+    align-content: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .sheet-title h2 { font: 530 clamp(32px, 6dvh, 68px)/1.1 var(--serif); letter-spacing: -.06em; }
+  .sheet-title p:last-child { font: italic 15px Georgia, serif; }
+  .sheet-title .legend { color: var(--blue); }
+  .along {
+    top: calc(50% + 26vw + 36px);
+    bottom: 70px;
+    display: flex;
+    flex-direction: column;
+  }
+  .along h2 {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--ink);
+    color: var(--red);
+    padding-bottom: 10px;
+  }
+  .along h2 span { color: var(--ink); }
+  .along ul {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+    list-style: none;
+    padding: 0;
+  }
+  .along li { border-bottom: 1px solid var(--rule); }
+  .along button { width: 100%; min-height: 46px; text-align: left; font-size: 16px; font-weight: 550; }
+  .along button:focus-visible { outline-offset: -3px; }
+  .along span { font: 12px var(--mono); }
+  .along button span { width: 40px; color: var(--blue); }
+  .along svg { margin-left: auto; }
+}
+@media (max-height: 740px) {
+  .sheet-title { gap: 5px; }
+  .sheet-title h2 { font-size: 32px; }
+}

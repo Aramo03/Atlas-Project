@@ -1,93 +1,27 @@
-.hud-controls {
-  position: fixed;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
+.instruments {
+  position: absolute;
+  inset: auto 0 0;
+  height: 56px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  justify-content: space-between;
+  background: var(--paper);
+  border-top: 1px solid var(--ink);
+  animation: appear .4s var(--ease);
 }
-
-.ctrl-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  color: inherit;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.ctrl-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--glass-border);
-}
-
-.ctrl-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.ctrl-btn.primary {
-  color: var(--accent);
-}
-
-.ctrl-btn.primary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: var(--accent);
-}
-
-.ctrl-btn.galaxy-btn {
-  color: var(--violet);
-}
-
-.ctrl-btn.galaxy-btn:hover {
-  border-color: var(--violet);
-}
-
-.ctrl-divider {
-  width: 1px;
-  height: 26px;
-  background: var(--glass-border);
-}
-
-.gesture-tip {
-  position: fixed;
-  bottom: 82px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  max-width: 90vw;
-  padding: 6px 14px;
-  font-size: 12px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.7);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-}
-
-.hud-controls.hud-hidden {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateX(-50%) translateY(12px);
-}
-
-.gesture-tip.hud-hidden {
-  opacity: 0;
+.instruments button { min-width: 44px; height: 44px; }
+.return { font-weight: 600; font-size: 14px; gap: 10px; padding-right: 8px; }
+.return:hover { color: var(--blue); }
+.hud-controls { display: flex; align-items: center; }
+.hud-controls button { font-size: 25px; }
+.hud-controls button:last-child { border-left: 1px solid var(--rule); margin-left: 8px; }
+.hud-controls button:hover, .icon-close:hover { color: var(--paper); background: var(--blue); }
+.zoom-readout { font: bold 14px var(--mono); min-width: 55px; text-align: center; }
+.gesture-tip { font-size: 13px; color: #4b5361; }
+.gesture-tip b { margin-inline: 6px; color: var(--red); }
+@media (max-width: 940px), (hover: none) {
+  .gesture-tip { display: none; }
+  .instruments { padding-inline: 12px; }
+  .return kbd { display: none; }
 }

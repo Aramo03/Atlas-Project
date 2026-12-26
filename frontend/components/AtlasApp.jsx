@@ -1,186 +1,147 @@
 'use client';
 
-import '../app/responsive.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCountries } from '../lib/api';
 import { FlatAtlas, formatCoords } from '../lib/atlasMap';
-import { searchCountries } from '../lib/searchCountries';
 import { useAtlasHotkeys } from '../lib/useAtlasHotkeys';
 import ControlDock from './ControlDock';
 import CountryTooltip from './CountryTooltip';
 import GatewayOverlay from './GatewayOverlay';
+import MeridianIndex from './MeridianIndex';
 import SelectedPanel from './SelectedPanel';
 import TopHud from './TopHud';
-
-const OPEN_DURATION = 1050;
-const CLOSE_DURATION = 40;
+import '../app/responsive.css';
 
 export default function AtlasApp() {
   const [phase, setPhase] = useState('gateway');
-  const [countries, setCountries] = useState([]);
+  const [atlas, setAtlas] = useState(null);
   const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [hover, setHover] = useState(null);
   const [selected, setSelected] = useState(null);
-  const [coords, setCoords] = useState('2D Atlas');
-  const [query, setQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-
-  const phaseRef = useRef(phase);
-  const canvasRef = useRef(null);
-  const atlasRef = useRef(null);
-  const phaseTimerRef = useRef(null);
-  phaseRef.current = phase;
-
-  const matches = useMemo(() => searchCountries(countries, query), [countries, query]);
+  const [coords, setCoords] = useState('');
+  const [meridian, setMeridian] = useState(15);
+  const [overview, setOverview] = useState(true);
+  const canvas = useRef(null);
+  const zoom = useRef(null);
+  const search = useRef(null);
+  const phaseRef = useRef('gateway');
+  const changePhase = useCallback(next => {
+    phaseRef.current = next;
+    setPhase(next);
+  }, []);
+  const regions = useMemo(() => {
+    const list = new Map();
+    for (const country of atlas?.countries || []) {
+      if (!list.has(country.region)) list.set(country.region, []);
+      list.get(country.region).push(country);
+    }
+    return new Map([...list].sort(([a], [b]) => a.localeCompare(b)));
+  }, [atlas]);
 
   useEffect(() => {
+    let map;
     const controller = new AbortController();
-
-    fetchCountries(controller.signal)
-      .then(data => {
-        setCountries(Array.isArray(data) ? data : []);
-        setLoadError('');
-      })
-      .catch(error => {
-        if (error.name !== 'AbortError') {
-          setLoadError('The country API is not ready.');
-        }
-      });
+    const resize = () => {
+      map.resize();
+      if (phaseRef.current === 'returning') changePhase('closing');
+    };
+    fetchCountries(controller.signal).then(countries => {
+      if (controller.signal.aborted) return;
+      if (!countries.length) throw new Error('Empty atlas');
+      map = new FlatAtlas(canvas.current, countries);
+      map.onHover = (hit, x, y) => {
+        setHover(hit?.country ? { ...hit, x, y } : null);
+        setCoords(hit ? formatCoords(hit.lat, hit.lon) : '');
+      };
+      map.onZoom = value => {
+        if (zoom.current) zoom.current.textContent = value.toFixed(1) + '×';
+        const [x, y] = map.projection.translate();
+        setOverview(!map.anim && value <= 1.02 &&
+          Math.hypot(x - map.baseTranslate[0], y - map.baseTranslate[1]) < 5);
+      };
+      map.onSelect = country => setSelected(country);
+      window.addEventListener('resize', resize);
+      setAtlas(map);
+    }).catch(error => {
+      if (error.name !== 'AbortError') setLoadError('Could not load the atlas.');
+    });
 
     return () => {
       controller.abort();
-      window.clearTimeout(phaseTimerRef.current);
+      window.removeEventListener('resize', resize);
+      map?.destroy();
     };
-  }, []);
+  }, [attempt, changePhase]);
 
-  useEffect(() => {
-    if (!countries.length || !canvasRef.current) return undefined;
+  const finish = useCallback(opening => {
+    atlas.interactive = opening;
+    changePhase(opening ? 'atlas' : 'gateway');
+    if (opening) requestAnimationFrame(() => canvas.current?.focus({ preventScroll: true }));
+  }, [atlas, changePhase]);
 
-    const atlas = new FlatAtlas(canvasRef.current, countries);
-    atlasRef.current = atlas;
+  const open = () => {
+    if (!atlas || phaseRef.current !== 'gateway') return;
+    atlas.setMeridian(meridian);
+    changePhase('opening');
+  };
+  const back = () => {
+    if (!atlas?.interactive) return;
+    atlas.interactive = false;
+    atlas.cancelAnim();
+    atlas.clearHover();
+    atlas.select(null);
+    changePhase('returning');
+    atlas.reset(false, () => changePhase('closing'));
+  };
+  const close = () => {
+    atlas?.select(null);
+    canvas.current.focus({ preventScroll: true });
+  };
+  const choose = country => {
+    if (!atlas?.interactive) return;
+    canvas.current.focus({ preventScroll: true });
+    atlas.select(country, true);
+  };
+  const fit = () => atlas?.reset();
+  const zoomIn = () => atlas?.zoomBy(1.4);
+  const zoomOut = () => atlas?.zoomBy(1 / 1.4);
+  useAtlasHotkeys({ phaseRef, open, back, close, zoomIn, zoomOut, fit, search });
 
-    atlas.onHover = (hit, x, y) => {
-      if (phaseRef.current !== 'atlas') return;
-
-      if (!hit?.country) {
-        setHover(null);
-        if (hit && Number.isFinite(hit.lat) && Number.isFinite(hit.lon)) {
-          setCoords(formatCoords(hit.lat, hit.lon));
-        } else {
-          setCoords('2D Atlas');
-        }
-        return;
-      }
-
-      setHover({ ...hit, x, y });
-      if (Number.isFinite(hit.lat) && Number.isFinite(hit.lon)) {
-        setCoords(formatCoords(hit.lat, hit.lon));
-      }
-    };
-
-    atlas.onSelect = country => {
-      if (phaseRef.current === 'atlas') setSelected(country || null);
-    };
-
-    const handleResize = () => atlas.resize();
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      atlas.destroy();
-      if (atlasRef.current === atlas) atlasRef.current = null;
-    };
-  }, [countries]);
-
-  const openGateway = useCallback(() => {
-    if (!countries.length || phaseRef.current !== 'gateway') return;
-
-    window.clearTimeout(phaseTimerRef.current);
-    phaseRef.current = 'opening';
-    setPhase('opening');
-    phaseTimerRef.current = window.setTimeout(() => {
-      phaseRef.current = 'atlas';
-      setPhase('atlas');
-      if (atlasRef.current) atlasRef.current.interactive = true;
-    }, OPEN_DURATION);
-  }, [countries.length]);
-
-  const returnToGateway = useCallback(() => {
-    if (phaseRef.current !== 'atlas') return;
-
-    window.clearTimeout(phaseTimerRef.current);
-    phaseRef.current = 'closing';
-    setPhase('closing');
-    setHover(null);
-    setSelected(null);
-    setQuery('');
-    setSearchOpen(false);
-    setCoords('2D Atlas');
-    if (atlasRef.current) atlasRef.current.interactive = false;
-
-    phaseTimerRef.current = window.setTimeout(() => {
-      phaseRef.current = 'gateway';
-      setPhase('gateway');
-      atlasRef.current?.reset();
-    }, CLOSE_DURATION);
-  }, []);
-
-  const chooseCountry = useCallback(country => {
-    setQuery(country.name);
-    setSearchOpen(false);
-    atlasRef.current?.select(country, true);
-  }, []);
-
-  const closeSelection = useCallback(() => {
-    atlasRef.current?.select(null);
-    setSelected(null);
-  }, []);
-
-  const zoomIn = useCallback(() => atlasRef.current?.zoomBy(1.4), []);
-  const zoomOut = useCallback(() => atlasRef.current?.zoomBy(1 / 1.4), []);
-  const resetAtlas = useCallback(() => atlasRef.current?.reset(), []);
-  const blurSearch = useCallback(() => setSearchOpen(false), []);
-
-  useAtlasHotkeys({
-    phaseRef,
-    onOpenGateway: openGateway,
-    onReturnGateway: returnToGateway,
-    onClearSelection: closeSelection,
-    onBlurSearch: blurSearch,
-    onZoomIn: zoomIn,
-    onZoomOut: zoomOut,
-    onReset: resetAtlas,
-  });
-
+  const active = phase === 'atlas';
   return (
-    <div id="app" className={phase === 'gateway' || phase === 'closing' ? 'is-gateway' : 'is-atlas'}>
-      <canvas id="scene-canvas" ref={canvasRef} />
-
-      <GatewayOverlay
-        phase={phase}
-        ready={countries.length > 0}
-        loadError={loadError}
-        onOpen={openGateway}
-      />
-      <TopHud
-        hidden={phase !== 'atlas'}
-        query={query}
-        onQueryChange={setQuery}
-        searchOpen={searchOpen}
-        onSearchOpenChange={setSearchOpen}
-        matches={matches}
-        onSelectCountry={chooseCountry}
-        coords={coords}
-      />
-      <CountryTooltip hover={hover} />
-      <SelectedPanel selected={selected} onClose={closeSelection} />
-      <ControlDock
-        hidden={phase !== 'atlas'}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onReset={resetAtlas}
-        onReturnGateway={returnToGateway}
-      />
-    </div>
+    <main id="app" data-phase={phase} data-overview={overview && !selected}>
+      <canvas id="scene-canvas" ref={canvas} tabIndex={active ? 0 : -1}
+        role="img" aria-hidden={!active} aria-label="Interactive world map"
+        aria-describedby="navigation-help"
+        onKeyDown={event => {
+          const offset = { ArrowLeft: [65, 0], ArrowRight: [-65, 0], ArrowUp: [0, 65], ArrowDown: [0, -65] };
+          if (active && offset[event.key]) {
+            event.preventDefault();
+            atlas.panBy(...offset[event.key]);
+          }
+        }} />
+      <p className="sr-only" id="navigation-help">
+        Arrow keys pan. Plus and minus zoom. R fits the world. Slash searches all territories.
+        Escape closes the territory. G returns to the globe.
+      </p>
+      <p role="status" className="sr-only">
+        {selected && [selected.name, selected.region, selected.capital].join(', ')}
+      </p>
+      <GatewayOverlay phase={phase} atlas={atlas} regions={regions.size} meridian={meridian}
+        onTurn={setMeridian} onOpen={open} onFinish={finish} loadError={loadError}
+        onRetry={() => { setLoadError(''); setAttempt(n => n + 1); }} />
+      {active && (
+        <>
+          <TopHud countries={atlas.countries} regions={regions} meridian={meridian}
+            inputRef={search} onSelectCountry={choose} coords={coords} onReturnGateway={back} />
+          <CountryTooltip hover={hover} />
+          <MeridianIndex atlas={atlas} meridian={meridian} onChoose={choose} />
+          <SelectedPanel selected={selected} onClose={close} onFocus={() => choose(selected)} />
+        </>
+      )}
+      <ControlDock hidden={!active} zoomRef={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut}
+        onReset={fit} onReturnGateway={back} />
+    </main>
   );
 }

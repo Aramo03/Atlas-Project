@@ -1,45 +1,7 @@
-@media (max-width: 780px) {
-  .gateway-stage {
-    width: min(78vw, 420px);
-  }
-
-  .search {
-    order: 3;
-    width: 100%;
-  }
-
-  .status-pills,
-  .gesture-tip {
-    display: none !important;
-  }
-
-  #app .selected-panel {
-    top: 128px;
-    right: 12px;
-    bottom: auto;
-    left: 12px;
-    height: auto;
-    max-width: none;
-  }
-
-  .hud-controls {
-    gap: 5px;
-    padding: 7px;
-  }
-
-  .ctrl-btn {
-    min-width: 38px;
-    min-height: 38px;
-    padding: 8px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .gw-ring-b,
-  .gw-ring-c,
-  .gw-ticks,
-  .gw-glow,
-  .brand-dot {
+  #app *, #app *::before, #app *::after {
     animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
