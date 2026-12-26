@@ -14,5 +14,6 @@
   animation: print-in .14s ease;
 }
 .tooltip-region { color: #f8be96; letter-spacing: .065em; }
+[data-edition="midnight"] .tooltip-region { color: #783323; }
 .country-tooltip strong { display: block; font: 550 25px/1.16 var(--serif); margin: 7px 0; }
 .country-tooltip p { border-top: 1px solid #ffffff65; padding-top: 10px; margin-top: 12px; font: 13px var(--mono); white-space: pre; }

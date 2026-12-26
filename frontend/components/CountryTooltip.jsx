@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
+import { territoryCode } from '../lib/placeNames';
 import { capitalOf, formatCoords } from '../lib/geoUtils';
 import { computeTooltipStyle } from '../lib/tooltipPosition';
 import './CountryTooltip.css';
@@ -18,7 +19,7 @@ export default function CountryTooltip({ hover }) {
 
   return (
     <aside className="country-tooltip" role="tooltip" ref={ref}>
-      <div className="tooltip-region legend">{country.code} · {country.region}</div>
+      <div className="tooltip-region legend">{territoryCode(country) || country.id} · {country.region}</div>
       <strong>{country.name}</strong>
       {capitalOf(country) && <div>Capital · {capitalOf(country)}</div>}
       <p>{formatCoords(lat, lon)}</p>

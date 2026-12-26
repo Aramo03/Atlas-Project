@@ -1,0 +1,96 @@
+.tools-panel {
+  position: absolute;
+  z-index: 5;
+  right: 24px;
+  top: 88px;
+  width: 340px;
+  max-height: calc(100% - 164px);
+  padding: 0 18px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  box-shadow: 4px 4px var(--ink);
+  font-size: 14px;
+  scrollbar-width: thin;
+  animation: appear .32s var(--ease);
+}
+.tools-panel button { min-height: 42px; font-weight: 580; }
+.tools-panel button:disabled { cursor: default; opacity: .48; }
+.tools-panel button:not(:disabled):hover { color: var(--red); }
+.tools-panel button:focus-visible { outline-offset: -2px; }
+.tools-panel small { display: block; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.tools-panel p { line-height: 1.45; }
+.tools-panel select, .fallback-link {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  min-height: 42px;
+  font: inherit;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  margin: 7px 0;
+}
+.tools-heading, .tool-line, .layer-toggles, .shortcut, .journey li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tools-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
+  border-bottom: 1px solid var(--ink);
+  min-height: 55px;
+  margin-bottom: 10px;
+}
+.tools-heading h2 { font: 560 27px/1.1 var(--serif); letter-spacing: -.05em; flex: 1; }
+.tools-heading button { min-width: 42px; }
+.tools-heading button:last-child { margin-right: -10px; }
+.tools-heading button:first-child svg { transform: rotate(180deg); }
+.tool-section { padding: 9px 0 10px; border-bottom: 1px solid var(--rule); }
+.tool-section .legend { color: var(--blue); }
+.editions { margin-top: 7px; display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+.editions button { display: grid; gap: 4px; width: 100%; padding: 3px 1px 5px; font-size: 12px; border: 1px solid var(--rule); }
+.editions svg { width: 75px; }
+.editions [aria-pressed=true] { border-color: var(--blue); box-shadow: inset 0 -3px var(--blue); }
+.layer-toggles { margin-top: 6px; }
+.layer-toggles label { display: flex; gap: 5px; align-items: center; min-height: 36px; cursor: pointer; text-transform: capitalize; }
+.layer-toggles input { accent-color: var(--blue); width: 17px; height: 17px; margin: 0; }
+.tool-line { width: 100%; border-bottom: 1px solid var(--rule); text-align: left; }
+.tool-line svg { transition: transform .24s var(--ease); }
+.tool-line:hover svg { transform: translateX(3px); }
+.tools-panel .accent { color: var(--blue); }
+.tool-pair, .pair, .shelves { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; border: none; }
+.tool-pair button, .shelves button { border: 1px solid var(--rule); font-size: 13px; }
+.pair svg { width: 100%; color: var(--blue); background: repeating-linear-gradient(0deg,transparent 0 15px,var(--rule) 15px 15.4px); }
+.pair > div + div svg { color: var(--red); }
+.pair strong, .pair span { display: block; margin-top: 8px; overflow-wrap: anywhere; }
+.pair span, .measure div { font: 13px var(--mono); white-space: pre; }
+.comparison p, .measure p { padding: 12px 0; }
+.measure div { padding-block: 3px; }
+.measure strong { display: block; font: 550 31px var(--serif); color: var(--blue); }
+.shortcut { border-bottom: 1px solid var(--rule); min-height: 38px; }
+.journey ol { padding: 0; margin: 6px 0; }
+.journey li { border-bottom: 1px solid var(--rule); }
+.journey li button { min-width: 38px; }
+.journey li button:first-child { flex: 1; justify-content: flex-start; text-align: left; gap: 12px; }
+.journey li span { font: 13px var(--mono); color: var(--blue); }
+.tools-panel .action, .shelves [aria-pressed=true] { color: var(--on-blue); background: var(--blue); }
+.tools-panel .action { width: 100%; margin-top: 12px; justify-content: space-between; padding: 0 12px; }
+.tools-panel button:is(.action,[aria-pressed=true]):not(:disabled):hover { background: var(--ink); color: var(--paper); }
+.fieldbook h3 { margin: 16px 0 0; font-size: 16px; }
+.fieldbook progress { width: 100%; accent-color: var(--blue); margin: 8px 0 14px; }
+.shelves { margin-bottom: 12px; }
+@media (max-width: 759px) {
+  .tools-panel { inset: auto 0 56px; width: 100%; border-inline: 0; box-shadow: none; max-height: calc(100% - 132px); }
+  .tools-panel select { font-size: 16px; }
+  .tool-measure, .tool-route { max-height: min(43dvh, 310px); }
+  .tool-measure { padding-bottom: 6px; }
+  .tool-measure .tools-heading { margin: 0; min-height: 44px; }
+  .measure strong { font-size: 24px; }
+  .measure p { padding: 6px 0; }
+  .measure div { display: inline-block; width: 50%; font-size: 11px; }
+}

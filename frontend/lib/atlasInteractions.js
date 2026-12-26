@@ -1,5 +1,6 @@
-import { geoCentroid, geoNaturalEarth1, geoPath } from 'd3-geo';
+import { geoPath } from 'd3-geo';
 import { clamp } from './geoUtils';
+import { centerOf, projectionFor, roundView } from './cartography';
 
 const TAP_SLOP = 6;
 const DOUBLE_TAP_MS = 320;
@@ -9,7 +10,7 @@ function frame(atlas) {
   const wide = atlas.width >= 760;
   const left = wide ? 360 : 0;
   const top = wide ? 70 : 74;
-  const bottom = wide ? 60 : Math.min(265, atlas.height * 0.55);
+  const bottom = wide ? 60 : Math.min(atlas.sheetHeight || 265, atlas.height * .75);
   const width = atlas.width - left;
   const height = Math.max(1, atlas.height - top - bottom);
   return { width, height, x: left + width / 2, y: top + height / 2 };
@@ -26,7 +27,7 @@ function contactPoints(pointers) {
 }
 
 export function bindAtlasInteractions(atlas) {
-  const { canvas, projection } = atlas;
+  const { canvas } = atlas;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const pointers = new Map();
   let anchor = null;
@@ -34,18 +35,39 @@ export function bindAtlasInteractions(atlas) {
   let lastTap = null;
   let drawFrame = 0;
   let hoverFrame = 0;
+  let settle = 0;
+  let spin = null;
+  let inertia = 0;
+  let speed;
+  let lastMove;
+
+  const rest = () => {
+    clearTimeout(settle);
+    atlas.moving = false;
+    if (atlas.plate?.quick) atlas.rotate(atlas.meridian, atlas.tilt, false);
+    else atlas.redraw();
+  };
+
+  const schedule = () => {
+    atlas.moving = true;
+    clearTimeout(settle);
+    settle = setTimeout(rest, 125);
+    if (!drawFrame) drawFrame = requestAnimationFrame(draw);
+  };
 
   const draw = () => {
     drawFrame = 0;
-    atlas.landDirty = true;
-    atlas.render();
+    if (spin) {
+      atlas.rotate(...spin);
+      spin = null;
+    } else atlas.redraw();
   };
 
   // Accumulate all deltas, but redraw at most once per display frame.
   const moveView = (scale, translate) => {
-    projection.scale(scale).translate(translate);
+    atlas.projection.scale(scale).translate(translate);
     atlas.clampView();
-    if (!drawFrame) drawFrame = requestAnimationFrame(draw);
+    schedule();
   };
 
   atlas.clearHover = () => {
@@ -59,14 +81,20 @@ export function bindAtlasInteractions(atlas) {
   };
 
   const stopFlight = () => {
-    const rest = !!atlas.anim;
+    cancelAnimationFrame(inertia);
+    inertia = 0;
+    const interrupted = !!atlas.anim;
     cancelAnimationFrame(atlas.anim);
     atlas.anim = 0;
-    if (rest && !drawFrame) drawFrame = requestAnimationFrame(draw);
+    if (interrupted && !drawFrame) drawFrame = requestAnimationFrame(draw);
   };
 
   atlas.cancelAnim = () => {
     stopFlight();
+    spin = null;
+    clearTimeout(settle);
+    atlas.moving = false;
+    if (atlas.plate?.quick) atlas.rotate(atlas.meridian, atlas.tilt, false);
     lastTap = null;
     for (const id of pointers.keys()) {
       if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
@@ -77,6 +105,8 @@ export function bindAtlasInteractions(atlas) {
   };
 
   atlas.flyTo = (scale, [x, y], immediate = false, done) => {
+    const { projection } = atlas;
+    const continuation = !!atlas.anim;
     atlas.cancelAnim();
     atlas.clearHover();
     cancelAnimationFrame(drawFrame);
@@ -101,14 +131,14 @@ export function bindAtlasInteractions(atlas) {
       draw();
       done?.();
     };
-    if (immediate || reduced.matches || length < 0.001) return finish();
+    if (immediate || reduced.matches || length < 0.001 || document.hidden) return finish();
 
     const duration = clamp(420 + length * 145, 480, 1200);
     const start = performance.now();
     const step = now => {
       const t = clamp((now - start) / duration, 0, 1);
       if (t === 1 || reduced.matches) return finish();
-      const u = t * t * (3 - 2 * t);
+      const u = continuation ? 1 - (1 - t) ** 2 : t * t * (3 - 2 * t);
       const a = Math.sinh((1 - u) * length) / Math.sinh(length);
       const b = Math.sinh(u * length) / Math.sinh(length);
       const k = a * startScale + b * scale;
@@ -125,23 +155,54 @@ export function bindAtlasInteractions(atlas) {
 
   atlas.reset = (immediate = false, done) => atlas.flyTo(atlas.baseScale, atlas.baseTranslate, immediate, done);
 
+  atlas.frameRoute = points => {
+    if (points.length < 2) return atlas.reset();
+    const wide = atlas.width >= 760;
+    const width = atlas.width - (wide ? 375 : 24);
+    const height = Math.max(96, atlas.height - (wide ? 160 : 445));
+    const measuring = projectionFor(atlas.kind, atlas.meridian, atlas.tilt).translate([0, 0]);
+    const [[x0, y0], [x1, y1]] = geoPath(measuring).bounds({ type: 'LineString', coordinates: points });
+    if (![x0, y0, x1, y1].every(Number.isFinite)) return atlas.reset();
+    const ratio = Math.min(.7 * width / (x1 - x0), .7 * height / (y1 - y0));
+    const scale = clamp(ratio * measuring.scale(), .9 * atlas.baseScale, 32 * atlas.baseScale);
+    const factor = scale / measuring.scale();
+    atlas.flyTo(scale, [
+      (atlas.width - (wide ? 344 : 0) - (x0 + x1) * factor) / 2,
+      (atlas.height - (wide ? 0 : Math.min(300, atlas.height * .43)) - (y0 + y1) * factor) / 2,
+    ]);
+  };
+
+  atlas.goto = (point, zoom = 5, panel = false) => {
+    let [lon, lat] = point;
+    if (roundView(atlas.kind)) atlas.configure(atlas.kind, lon, lat);
+    if (atlas.kind === 'mercator') lat = clamp(lat, -85.05, 85.05);
+    const [x, y] = atlas.projection([lon, lat]);
+    const [tx, ty] = atlas.projection.translate();
+    const scale = atlas.baseScale * zoom;
+    const factor = scale / atlas.projection.scale();
+    const wide = atlas.width >= 760;
+    const cx = (atlas.width - (panel && wide ? 340 : 0)) / 2;
+    const cy = (atlas.height - (panel && !wide ? 206 : 0)) / 2;
+    atlas.flyTo(scale, [cx - (x - tx) * factor, cy - (y - ty) * factor]);
+  };
+
   atlas.focus = (country, immediate = false) => {
     if (!country?.feature) return;
     const rect = frame(atlas);
-    const measuring = geoNaturalEarth1().rotate(projection.rotate()).translate([0, 0]);
+    const point = centerOf(country);
+    if (roundView(atlas.kind)) atlas.configure(atlas.kind, ...point);
+    const measuring = projectionFor(atlas.kind, atlas.meridian, atlas.tilt).translate([0, 0]);
     const path = geoPath(measuring);
     let [[x0, y0], [x1, y1]] = path.bounds(country.feature);
     let center = [(x0 + x1) / 2, (y0 + y1) / 2];
     // A cut through an island group can give it a nearly world-wide box.
     // Measure on an unbroken meridian, then aim at the original centroid.
-    if (x1 - x0 > Math.PI * measuring.scale()) {
-      const point = Number.isFinite(country.centroidLon) && Number.isFinite(country.centroidLat)
-        ? [country.centroidLon, country.centroidLat]
-        : geoCentroid(country.feature);
+    if (x1 - x0 > Math.PI * measuring.scale() && !roundView(atlas.kind) && country.region !== 'Antarctica') {
       center = measuring(point);
       measuring.rotate([-point[0], 0]);
       [[x0, y0], [x1, y1]] = path.bounds(country.feature);
     }
+    if (!Number.isFinite(center[0] + center[1])) return atlas.goto(point, 5);
     const fit = 0.74 * Math.min(rect.width / (x1 - x0), rect.height / (y1 - y0));
     const scale = clamp(fit * measuring.scale(), atlas.baseScale * 1.35, atlas.baseScale * 36);
     const ratio = scale / measuring.scale();
@@ -151,6 +212,8 @@ export function bindAtlasInteractions(atlas) {
   const zoomScale = scale => clamp(scale, atlas.baseScale * 0.9, atlas.baseScale * 56);
 
   atlas.zoomAt = (x, y, factor) => {
+    const { projection } = atlas;
+    atlas.onManual?.();
     atlas.cancelAnim();
     atlas.clearHover();
     const scale = zoomScale(projection.scale() * factor);
@@ -165,10 +228,15 @@ export function bindAtlasInteractions(atlas) {
   };
 
   atlas.panBy = (dx, dy) => {
+    atlas.onManual?.();
     atlas.cancelAnim();
     atlas.clearHover();
-    const [x, y] = projection.translate();
-    moveView(projection.scale(), [x + dx, y + dy]);
+    if (roundView(atlas.kind) && atlas.zoom <= 1.2) {
+      atlas.rotate(atlas.meridian - dx * .3, atlas.tilt + dy * .3, false);
+      return;
+    }
+    const [x, y] = atlas.projection.translate();
+    moveView(atlas.projection.scale(), [x + dx, y + dy]);
   };
 
   const onWheel = event => {
@@ -182,15 +250,19 @@ export function bindAtlasInteractions(atlas) {
   const reanchor = () => {
     anchor = pointers.size ? {
       ...contactPoints(pointers),
-      scale: projection.scale(),
-      translate: projection.translate(),
+      scale: atlas.projection.scale(),
+      translate: atlas.projection.translate(),
+      rotation: [atlas.meridian, atlas.tilt],
     } : null;
     canvas.classList.toggle('is-dragging', Boolean(anchor));
   };
 
   const onPointerDown = event => {
     if (!atlas.interactive || event.button !== 0) return;
+    atlas.onManual?.();
     stopFlight();
+    speed = null;
+    lastMove = null;
     atlas.clearHover();
     pointers.set(event.pointerId, atlas.local(event.clientX, event.clientY));
     canvas.setPointerCapture(event.pointerId);
@@ -205,6 +277,20 @@ export function bindAtlasInteractions(atlas) {
     if (!moved && Math.hypot(x - anchor.x, y - anchor.y) < TAP_SLOP) return;
     moved = true;
     lastTap = null;
+    if (pointers.size === 1 && roundView(atlas.kind) && atlas.zoom <= 1.2) {
+      const factor = 70 / anchor.scale;
+      spin = [anchor.rotation[0] - (x - anchor.x) * factor, anchor.rotation[1] + (y - anchor.y) * factor];
+      schedule();
+      return;
+    }
+    if (pointers.size === 1 && event.type === 'pointermove') {
+      const now = performance.now();
+      if (lastMove) {
+        const dt = Math.max(12, now - lastMove.now);
+        speed = [(x - lastMove.x) / dt, (y - lastMove.y) / dt];
+      }
+      lastMove = { x, y, now };
+    }
     const scale = zoomScale(anchor.scale * span / anchor.span);
     const ratio = scale / anchor.scale;
     const [tx, ty] = anchor.translate;
@@ -223,6 +309,7 @@ export function bindAtlasInteractions(atlas) {
       const hit = atlas.pick(clientX, clientY);
       const country = hit?.country ?? null;
       if (country !== atlas.hover) {
+        atlas.hoverTime = performance.now();
         atlas.hover = country;
         canvas.classList.toggle('is-country', Boolean(country));
         atlas.render();
@@ -240,13 +327,32 @@ export function bindAtlasInteractions(atlas) {
     pointers.delete(pointerId);
     if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
     reanchor();
+    if (moved && released && !pointers.size && !reduced.matches && speed && performance.now() - lastMove.now < 80) {
+      let time = performance.now();
+      const drift = now => {
+        const dt = clamp(now - time, 1, 34);
+        time = now;
+        speed = speed.map(v => clamp(v, -2.2, 2.2) * Math.exp(-dt / 135));
+        if (Math.hypot(...speed) < .04 || document.hidden || reduced.matches) return;
+        const [x, y] = atlas.projection.translate();
+        moveView(atlas.projection.scale(), [x + speed[0] * dt, y + speed[1] * dt]);
+        inertia = requestAnimationFrame(drift);
+      };
+      inertia = requestAnimationFrame(drift);
+    }
     if (!released || moved || pointers.size) return;
-    const country = atlas.pick(clientX, clientY)?.country ?? null;
-    const doubleTap = Boolean(country && lastTap?.country === country
+    const hit = atlas.pick(clientX, clientY);
+    if (atlas.measure) {
+      if (hit) atlas.onPin?.([hit.lon, hit.lat]);
+      return;
+    }
+    const country = hit?.country ?? null;
+    const doubleTap = Boolean(lastTap?.country === country
       && timeStamp - lastTap.timeStamp <= DOUBLE_TAP_MS
       && Math.hypot(clientX - lastTap.clientX, clientY - lastTap.clientY) < 24);
     lastTap = doubleTap ? null : { country, clientX, clientY, timeStamp };
-    atlas.select(country, doubleTap);
+    if (doubleTap && !country) atlas.zoomAt(...atlas.local(clientX, clientY), 2);
+    else atlas.select(country, doubleTap);
   };
 
   const onPointerLeave = () => {
@@ -263,6 +369,7 @@ export function bindAtlasInteractions(atlas) {
 
   return function cleanup() {
     atlas.cancelAnim();
+    clearTimeout(settle);
     cancelAnimationFrame(drawFrame);
     cancelAnimationFrame(hoverFrame);
     canvas.removeEventListener('wheel', onWheel);

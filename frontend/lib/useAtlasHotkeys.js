@@ -1,26 +1,27 @@
 import { useEffect } from 'react';
 
-export function useAtlasHotkeys({ phaseRef, open, back, close, zoomIn, zoomOut, fit, search }) {
+export function useAtlasHotkeys({ phaseRef, open, actions, search }) {
   useEffect(() => {
     function handle(event) {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.isComposing) return;
       const target = event.target;
       const key = event.key.toLowerCase();
       if (phaseRef.current === 'gateway') {
-        if (key === 'g' || (key === 'enter' && !(target instanceof HTMLButtonElement))) open();
+        if (!event.altKey && (key === 'g' || (key === 'enter' && !(target instanceof HTMLButtonElement)))) open();
         return;
       }
-      if (phaseRef.current !== 'atlas' || target.matches?.('input, textarea, [contenteditable]')) return;
-      const actions = {
-        g: back, escape: close, r: fit, '+': zoomIn, '=': zoomIn, '-': zoomOut, _: zoomOut,
-        '/': () => search.current?.focus(),
-      };
-      if (Object.hasOwn(actions, key)) {
+      if (phaseRef.current !== 'atlas') return;
+      if (target.matches?.('input, textarea, select, [contenteditable]') && key !== 'escape') return;
+      const name = event.altKey ? 'alt+' + key : key;
+      if (name === '/' && search.current) {
         event.preventDefault();
-        actions[key]();
+        search.current.focus();
+      } else if (Object.hasOwn(actions, name)) {
+        event.preventDefault();
+        actions[name]();
       }
     }
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
-  }, [phaseRef, open, back, close, zoomIn, zoomOut, fit, search]);
+  }, [phaseRef, open, actions, search]);
 }
