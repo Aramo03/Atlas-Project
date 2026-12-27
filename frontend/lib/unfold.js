@@ -241,6 +241,12 @@ export function createGlobe(canvas, target, atlas, view) {
       ctx.stroke();
     }
   }
+  function prepareIntro() {
+    // Compile and rasterize both impressions before the animation clock starts.
+    // The reveal itself then consists only of clipping and cached image draws.
+    wire ??= imprint('wire');
+    plate ??= imprint('full');
+  }
   function turn(settled = false) {
     plate = wire = null;
     if (settled) return paint();
@@ -264,5 +270,5 @@ export function createGlobe(canvas, target, atlas, view) {
     return projectionFor(radius, view).invert([dx, dy]);
   }
 
-  return { resize, paint, turn, unfold, invert, degrees: () => 180 / (Math.PI * radius) };
+  return { resize, paint, prepareIntro, turn, unfold, invert, degrees: () => 180 / (Math.PI * radius) };
 }
