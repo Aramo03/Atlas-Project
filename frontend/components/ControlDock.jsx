@@ -1,58 +1,89 @@
+import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import { geoNaturalEarth1, geoPath } from 'd3-geo';
+import { GlobeMark, Arrow } from './Marks';
 import './ControlDock.css';
 
-function ZoomIcon({ sign }) {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="10.5" cy="10.5" r="6.5" />
-      <line x1="15.5" y1="15.5" x2="21" y2="21" />
-      <line x1="7.5" y1="10.5" x2="13.5" y2="10.5" />
-      {sign === 'plus' && <line x1="10.5" y1="7.5" x2="10.5" y2="13.5" />}
-    </svg>
-  );
-}
+const locator = geoNaturalEarth1().fitExtent([[3, 3], [139, 75]], { type: 'Sphere' });
+const ControlDock = forwardRef(function ControlDock({
+  hidden, atlas, onZoomIn, onZoomOut, onReset, onReturnGateway, onHistory, history,
+  onHelp, onMeridian, showMini, onLocate,
+}, ref) {
+  const zoom = useRef(null);
+  const bar = useRef(null);
+  const compass = useRef(null);
+  const marker = useRef(null);
+  const mini = useRef(null);
+  const miniature = useMemo(() => {
+    if (!atlas) return '';
+    const trace = geoPath(locator).digits(1);
+    return atlas.preview.map(feature => trace(feature)).join('');
+  }, [atlas]);
 
-function WorldIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <ellipse cx="12" cy="12" rx="4" ry="9" />
-      <line x1="3" y1="12" x2="21" y2="12" />
-    </svg>
-  );
-}
+  useImperativeHandle(ref, () => ({
+    update(value, scale, point) {
+      if (!atlas) return;
+      zoom.current.textContent = value.toFixed(1) + '×';
+      if (scale) {
+        bar.current.style.width = scale.width + 'px';
+        bar.current.textContent = scale.km.toLocaleString('en-US') + ' km';
+      }
+      if (!point?.every(Number.isFinite)) return;
+      const [x, y] = locator(point);
+      mini.current.hidden = value < 3;
+      marker.current.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+      const [a, b] = atlas.projection(point);
+      const [c, d] = atlas.projection([point[0], Math.min(point[1] + .01, 89.9999)]);
+      compass.current.style.transform = 'rotate(' + Math.atan2(c - a, b - d) + 'rad)';
+    },
+  }), [atlas]);
 
-function GalaxyIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="2.2" />
-      <path d="M12 9.8c4-1 8 0.5 8 3.7 0 3-3.5 5.5-8 5.5s-8-2.5-8-5.5c0-1.6 1-3 2.6-4" />
-      <path d="M20.5 5.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" />
-    </svg>
-  );
-}
-
-export default function ControlDock({ hidden, onZoomIn, onZoomOut, onReset, onReturnGateway }) {
   return (
     <>
-      <nav className={hidden ? 'hud-controls hud-hidden' : 'hud-controls'} aria-label="Atlas controls">
-        <button type="button" className="ctrl-btn primary" title="Zoom in (+)" aria-label="Zoom in" onClick={onZoomIn}>
-          <ZoomIcon sign="plus" />
+      <div ref={mini} hidden className="overview-inset" data-show={showMini && !hidden}>
+        <button onClick={onLocate} aria-label="Fit the world from overview">
+          <svg viewBox="0 0 142 78" aria-hidden="true">
+            <path d={miniature} fill="currentColor" opacity=".64" />
+            <g ref={marker} stroke="var(--red)" strokeWidth="1.4" fill="none">
+              <circle r="5" /><path d="M-10 0h20M0-10v20" />
+            </g>
+          </svg>
         </button>
-        <button type="button" className="ctrl-btn" title="Zoom out (-)" aria-label="Zoom out" onClick={onZoomOut}>
-          <ZoomIcon sign="minus" />
-        </button>
-        <button type="button" className="ctrl-btn" title="Fit the whole world (R)" aria-label="Fit the whole world" onClick={onReset}>
-          <WorldIcon />
-        </button>
-        <span className="ctrl-divider" aria-hidden="true" />
-        <button type="button" className="ctrl-btn galaxy-btn" title="Return to the Atlas gateway (G)" aria-label="Return to the Atlas gateway" onClick={onReturnGateway}>
-          <GalaxyIcon />
-        </button>
-      </nav>
-
-      <div className={hidden ? 'gesture-tip hud-hidden' : 'gesture-tip'}>
-        Drag to pan · Scroll to zoom · Click a country · Double-click to frame it
       </div>
+      <footer className="instruments" hidden={hidden}>
+        <button className="return" onClick={onReturnGateway} aria-label="Globe · Return to the Atlas gateway" aria-keyshortcuts="G" title="Return to the globe (G)">
+          <GlobeMark size={24} /> <span>Globe</span><kbd aria-hidden="true" className="globe-key" />
+        </button>
+        <nav aria-label="View history" className="history">
+          <button aria-label="Previous view" title="Previous view (Alt Left)" disabled={!history.back} onClick={() => onHistory(-1)}><Arrow size={19} /></button>
+          <button aria-label="Next view" title="Next view (Alt Right)" disabled={!history.next} onClick={() => onHistory(1)}><Arrow size={19} /></button>
+        </nav>
+        <button className="meridian-key" onClick={onMeridian}>
+          <svg width="25" height="24" viewBox="0 0 25 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+            <path d="M3 12h19M12 0v24M7 3q-8 9 0 18M17 3q8 9 0 18" />
+            <circle cx="12" cy="12" r="3" fill="var(--red)" stroke="var(--paper)" />
+          </svg>
+          Follow a meridian
+        </button>
+        <div className="calibration" title="Approximate horizontal scale at the map centre">
+          <svg className="compass" ref={compass} width="20" height="40" viewBox="0 0 20 40" aria-label="North" role="img">
+            <path d="M10 12l6 22-6-5-6 5z" fill="var(--red)" />
+            <text x="10" y="10" fill="currentColor" fontSize="11" textAnchor="middle">N</text>
+          </svg>
+          <span className="scale-bar" ref={bar} />
+        </div>
+        <nav aria-label="Atlas controls" className="hud-controls">
+          <button aria-label="Zoom out" title="Zoom out (−)" onClick={onZoomOut}>−</button>
+          <span ref={zoom} className="zoom-readout">1.0×</span>
+          <button aria-label="Zoom in" title="Zoom in (+)" onClick={onZoomIn}>+</button>
+          <button aria-label="Fit the whole world" title="Fit the whole world (R)" onClick={onReset}>
+            <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" fill="none" aria-hidden="true">
+              <path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5" /><ellipse cx="12" cy="12" rx="6.5" ry="3.8" />
+            </svg>
+          </button>
+        </nav>
+        <button className="help-key" onClick={onHelp} aria-label="Keyboard shortcuts">?</button>
+      </footer>
     </>
   );
-}
+});
+export default ControlDock;

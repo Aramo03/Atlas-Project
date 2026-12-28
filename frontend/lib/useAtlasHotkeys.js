@@ -1,64 +1,27 @@
 import { useEffect } from 'react';
 
-export function useAtlasHotkeys({
-  phaseRef,
-  onOpenGateway,
-  onReturnGateway,
-  onClearSelection,
-  onBlurSearch,
-  onZoomIn,
-  onZoomOut,
-  onReset,
-}) {
+export function useAtlasHotkeys({ phaseRef, open, actions, search }) {
   useEffect(() => {
-    const onKeyDown = (event) => {
+    function handle(event) {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.isComposing) return;
       const target = event.target;
-
-      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
-        if (event.key === 'Escape') {
-          target.blur();
-          onBlurSearch?.();
-        }
+      const key = event.key.toLowerCase();
+      if (phaseRef.current === 'gateway') {
+        if (!event.altKey && (key === 'g' || (key === 'enter' && !(target instanceof HTMLButtonElement)))) open();
         return;
       }
-
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-
-      const phase = phaseRef.current;
-      const key = event.key;
-
-      if (phase === 'gateway') {
-        if (key === 'Enter' || key === 'g' || key === 'G') {
-          onOpenGateway?.();
-        }
-        return;
+      if (phaseRef.current !== 'atlas') return;
+      if (target.matches?.('input, textarea, select, [contenteditable]') && key !== 'escape') return;
+      const name = event.altKey ? 'alt+' + key : key;
+      if (name === '/' && search.current) {
+        event.preventDefault();
+        search.current.focus();
+      } else if (Object.hasOwn(actions, name)) {
+        event.preventDefault();
+        actions[name]();
       }
-
-      if (phase === 'atlas') {
-        if (key === 'g' || key === 'G') {
-          onReturnGateway?.();
-        } else if (key === 'Escape') {
-          onClearSelection?.();
-        } else if (key === '+' || key === '=') {
-          onZoomIn?.();
-        } else if (key === '-' || key === '_') {
-          onZoomOut?.();
-        } else if (key === 'r' || key === 'R') {
-          onReset?.();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    phaseRef,
-    onOpenGateway,
-    onReturnGateway,
-    onClearSelection,
-    onBlurSearch,
-    onZoomIn,
-    onZoomOut,
-    onReset,
-  ]);
+    }
+    window.addEventListener('keydown', handle);
+    return () => window.removeEventListener('keydown', handle);
+  }, [phaseRef, open, actions, search]);
 }

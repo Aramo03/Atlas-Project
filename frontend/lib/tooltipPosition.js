@@ -1,16 +1,9 @@
-export function computeTooltipStyle(item, viewportW, viewportH) {
-  if (!item) return undefined;
+import { clamp } from './geoUtils';
 
-  const w = 260;
-  const h = 140;
-  let x = item.x + 20;
-  let y = item.y - 14;
-
-  if (x + w > viewportW) x = item.x - w - 20;
-  if (y + h > viewportH) y = viewportH - h - 16;
-
-  y = Math.max(16, y);
-  x = Math.max(16, x);
-
-  return { transform: `translate3d(${x}px, ${y}px, 0) scale(1)` };
+export function computeTooltipStyle(item, viewportW, viewportH, width, height) {
+  const right = item.x + 20;
+  const left = item.x - width - 20;
+  const x = clamp(right + width < viewportW - 14 ? right : left, 12, viewportW - width - 12);
+  const y = clamp(item.y - 18, 76, viewportH - height - 60);
+  return { transform: 'translate3d(' + x + 'px,' + y + 'px,0)' };
 }
